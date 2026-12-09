@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { data, isLeagueConnected } from "@/lib/data";
 import { NotConnected } from "@/components/NotConnected";
+import { TeamLink } from "@/components/TeamLink";
 import { weekHasCard, weekPhase, weekSlug } from "@/lib/data/calendar";
+import { coursePath } from "@/lib/data/slug";
 import { formatWeekSpan } from "@/lib/data/format";
 import { ghostDraw, presentWeekMatches } from "@/lib/present";
 import { getLeagueToday } from "@/lib/today";
@@ -26,7 +28,7 @@ export default async function SchedulePage() {
     <main id="content">
       <PageHeader eyebrow="Schedule" title="The season">
         <p>{`${league.name}. ${league.format}. ${league.nineLabel}.`}</p>
-        <p>Wednesdays on the card: Nov 4 through Jan 6, then playoffs Jan 13–14.</p>
+        <p>Wednesdays on the card: Nov 4 through Jan 6, then playoffs Jan 13.</p>
       </PageHeader>
 
       <ol className="space-y-3">
@@ -35,6 +37,7 @@ export default async function SchedulePage() {
           const posted = weekHasCard(matches, week.id);
           const card = presentWeekMatches(matches, teams, slots, week.id);
           const drew = ghostDraw(card);
+          const drewTeam = drew ? teams.find((item) => item.name === drew) : undefined;
           const slug = weekSlug(week);
           const label =
             phase === "today" ? "Tonight" : phase === "past" ? "Played" : "Upcoming";
@@ -49,14 +52,43 @@ export default async function SchedulePage() {
                 <p className="text-sm text-muted">{formatWeekSpan(week.date, week.endDate)}</p>
               </div>
               <h2 className="mt-1 font-display text-2xl leading-none text-cream">
-                {week.kind === "playoff"
-                  ? (week.formatNote ?? "Format TBD")
-                  : (week.course ?? "Course TBD")}
+                {week.kind === "playoff" ? (
+                  (week.formatNote ?? "Format TBD")
+                ) : week.course ? (
+                  <Link
+                    href={coursePath(week.course)}
+                    className="underline decoration-line/60 underline-offset-2 hover:text-gold"
+                  >
+                    {week.course}
+                  </Link>
+                ) : (
+                  "Course TBD"
+                )}
               </h2>
               {week.kind === "regular" ? (
                 <p className="mt-2 text-sm text-muted">
-                  PAR on {week.parCourse}
-                  {drew ? ` · ${drew} drew the ghost` : ""}
+                  PAR on{" "}
+                  {week.parCourse ? (
+                    <Link
+                      href={coursePath(week.parCourse)}
+                      className="underline decoration-line/60 underline-offset-2 hover:text-gold"
+                    >
+                      {week.parCourse}
+                    </Link>
+                  ) : (
+                    "the ghost course"
+                  )}
+                  {drew ? (
+                    <>
+                      {" · "}
+                      {drewTeam ? (
+                        <TeamLink name={drewTeam.name} id={drewTeam.id} className="text-cream" />
+                      ) : (
+                        drew
+                      )}{" "}
+                      drew the ghost
+                    </>
+                  ) : null}
                 </p>
               ) : null}
               {!posted && phase !== "past" ? (

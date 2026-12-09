@@ -32,12 +32,18 @@ body {
   color: #23261c;
 }
 
-.nav-scroll {
-  scrollbar-width: none;
+dialog.move-sheet {
+  width: min(32rem, 100%);
+  max-width: 100%;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
 }
 
-.nav-scroll::-webkit-scrollbar {
-  display: none;
+dialog.move-sheet::backdrop {
+  background: rgba(35, 38, 28, 0.72);
 }
 
 :focus-visible {

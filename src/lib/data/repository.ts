@@ -5,6 +5,7 @@ import type {
   Match,
   Player,
   Season,
+  Course,
   Skin,
   SkinTallyRow,
   Slot,
@@ -26,6 +27,7 @@ export interface LeagueRepository {
   getSlots(): Promise<Slot[]>;
   getMatches(): Promise<Match[]>;
   getSkins(): Promise<Skin[]>;
+  getCourses(): Promise<Course[]>;
   getStandings(): Promise<FlightStandings[]>;
   getSkinTally(): Promise<SkinTallyRow[]>;
 }

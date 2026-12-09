@@ -19,6 +19,8 @@ import { selectFeaturedWeek } from "../src/lib/data/calendar";
 import { computeSkinTally } from "../src/lib/data/compute-skins";
 import { computeStandings } from "../src/lib/data/compute-standings";
 import { fetchLeagueBundle, hasSupabaseEnv } from "../src/lib/data/fetch-bundle";
+import { skinCountsAsWon, isYearEndPendingSkin } from "../src/lib/data/skin-status";
+import { leagueToday } from "../src/lib/league-date";
 import { parseCsv } from "./lib/csv";
 import { loadBundleFromDir } from "./lib/csv-bundle";
 
@@ -85,17 +87,26 @@ async function main() {
       `${team.name} is excluded from standings`,
     );
   }
-  const tally = computeSkinTally(bundle.teams, bundle.skins);
-  const awarded = bundle.skins
-    .filter((skin) => {
-      const team = bundle.teams.find((t) => t.id === skin.winnerTeamId);
-      return team && !team.excludeFromSkins;
-    })
-    .reduce((sum, skin) => sum + skin.skinAwarded, 0);
+  const today = leagueToday();
+  const tally = computeSkinTally(bundle.teams, bundle.skins, { weeks: bundle.weeks, today });
+  let wonAwarded = 0;
+  let pendingAwarded = 0;
+  for (const skin of bundle.skins) {
+    const team = bundle.teams.find((item) => item.id === skin.winnerTeamId);
+    if (!team || team.excludeFromSkins || skin.skinAwarded <= 0 || skin.status !== "won") continue;
+    const week = bundle.weeks.find((item) => item.id === skin.weekId);
+    if (isYearEndPendingSkin(skin, week, today)) pendingAwarded += skin.skinAwarded;
+    else if (skinCountsAsWon(skin, week, today)) wonAwarded += skin.skinAwarded;
+  }
   assert.equal(
     tally.reduce((sum, row) => sum + row.skins, 0),
-    awarded,
-    "skin tally adds up to skins awarded",
+    wonAwarded,
+    "skin tally adds up to skins that count",
+  );
+  assert.equal(
+    tally.reduce((sum, row) => sum + row.pending, 0),
+    pendingAwarded,
+    "pending skins are the week 1 St Andrews holes still held",
   );
 
   // League-specific expectations, if a file is provided.

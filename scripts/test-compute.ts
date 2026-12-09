@@ -1,9 +1,12 @@
 /** Unit tests for the standings and skins math. Fixtures are made up on purpose. */
 import assert from "node:assert/strict";
-import { selectFeaturedWeek } from "../src/lib/data/calendar";
+import { selectFeaturedWeek, weekPhase } from "../src/lib/data/calendar";
+import { formatWeekSpan } from "../src/lib/data/format";
 import { computeSkinTally } from "../src/lib/data/compute-skins";
 import { computeStandings } from "../src/lib/data/compute-standings";
 import { marginOf } from "../src/lib/data/margin";
+import { publicText } from "../src/lib/data/public-text";
+import { scoreMark } from "../src/lib/data/score-mark";
 import type { Flight, Match, Skin, Team, Week } from "../src/lib/data/types";
 
 const flight: Flight = { id: "f1", seasonId: "s", name: "Flight 1", sortOrder: 1 };
@@ -113,8 +116,51 @@ const tally = computeSkinTally(
   [skin(10, a, "won"), skin(11, a, "won"), skin(12, null, "tied"), skin(13, b, "won")],
 );
 assert.equal(tally.find((row) => row.teamName === "Team A")?.skins, 2);
+assert.equal(tally.find((row) => row.teamName === "Team A")?.pending, 0);
 assert.equal(tally.find((row) => row.teamName === "Team B")?.skins, 1);
 assert.equal(tally.some((row) => row.teamName === "Team X"), false);
+
+const stAndrews = week(1, "2026-11-04");
+stAndrews.parCourse = "St. Andrews Old Course";
+const pendingSkin: Skin = {
+  ...skin(10, a, "won"),
+  course: "St. Andrews Old Course",
+  courseType: "par",
+  skinAwarded: 1,
+};
+const beforeYearEnd = computeSkinTally([a], [pendingSkin], {
+  weeks: [stAndrews],
+  today: "2026-12-09",
+});
+assert.equal(beforeYearEnd[0]?.skins, 0, "St Andrews week 1 is not a win yet");
+assert.equal(beforeYearEnd[0]?.pending, 1);
+const afterYearEnd = computeSkinTally([a], [pendingSkin], {
+  weeks: [stAndrews],
+  today: "2027-01-01",
+});
+assert.equal(afterYearEnd[0]?.skins, 1, "after the year, the skin counts");
+assert.equal(afterYearEnd[0]?.pending, 0);
+
+assert.equal(scoreMark(3, 4), "birdie");
+assert.equal(scoreMark(2, 4), "eagle");
+assert.equal(scoreMark(4, 4), "par");
+assert.equal(scoreMark(5, 4), "bogey");
+assert.equal(scoreMark(6, 4), "double");
+assert.equal(scoreMark(3, null), "plain");
+assert.equal(publicText("Rainey"), "RC");
+assert.equal(publicText("Ask Rainey at the shop"), "Ask RC at the shop");
+
+assert.equal(formatWeekSpan("2027-01-13", "2027-01-14"), "Wed, Jan 13");
+assert.equal(formatWeekSpan("2026-11-04", null), "Wed, Nov 4");
+
+const playoff = week(8, "2027-01-13");
+playoff.kind = "playoff";
+playoff.weekNumber = null;
+playoff.endDate = "2027-01-14";
+assert.equal(formatWeekSpan(playoff.date, playoff.endDate), "Wed, Jan 13");
+assert.equal(weekPhase(playoff, "2027-01-14"), "past", "Thursday is not a league day");
+assert.equal(weekPhase(playoff, "2027-01-13"), "today");
+assert.equal(selectFeaturedWeek([playoff], "2027-01-14").date, "2027-01-13");
 
 assert.equal(selectFeaturedWeek(weeks, "2026-01-07").weekNumber, 1);
 assert.equal(selectFeaturedWeek(weeks, "2026-01-08").weekNumber, 2);

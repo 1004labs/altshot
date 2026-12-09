@@ -35,7 +35,7 @@ Production build (what Vercel runs): `npm run build`. Set the two vars in the Ve
 
 ## Database
 
-One migration, schema only: `supabase/migrations/0001_init.sql`. See `supabase/README.md`. League data is loaded separately and privately.
+Migrations live in `supabase/migrations/`. `0001` is the schema, `0002` is public course facts, and `0003` is a temporary open insert for move requests. See `supabase/README.md`. League data is loaded separately and privately. The site still runs if `0002` or `0003` has not been applied.
 
 ## Checks
 

@@ -5,6 +5,15 @@ export function formatWeekPoints(value: number): string {
   return rounded.toFixed(1);
 }
 
+export function formatNet(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+export function formatYards(value: number): string {
+  return new Intl.NumberFormat("en-US").format(value);
+}
+
 export function formatTotal(value: number): string {
   const rounded = Math.round(value * 10) / 10;
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
@@ -51,9 +60,26 @@ export function formatWeekday(iso: string): string {
   }).format(date);
 }
 
+/** Wednesday is the only league day. Thursday end dates stay in the database. */
+export function isWednesday(iso: string): boolean {
+  const [year, month, day] = iso.split("-").map(Number);
+  if (!year || !month || !day) return false;
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay() === 3;
+}
+
+/**
+ * The day the league actually uses. A non-Wednesday end (the playoff Thursday)
+ * is ignored. The row is still in the database.
+ */
+export function leagueDayEnd(date: string, endDate: string | null): string {
+  if (endDate && endDate !== date && isWednesday(endDate)) return endDate;
+  return date;
+}
+
 export function formatWeekSpan(date: string, endDate: string | null): string {
-  if (!endDate || endDate === date) return formatShortDate(date);
-  return `${formatShortDate(date)} – ${formatShortDate(endDate)}`;
+  const end = leagueDayEnd(date, endDate);
+  if (end === date) return formatShortDate(date);
+  return `${formatShortDate(date)} – ${formatShortDate(end)}`;
 }
 
 export function formatTeeTime(time: string): { clock: string; meridiem: string } {

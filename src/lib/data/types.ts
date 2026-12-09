@@ -147,9 +147,52 @@ export type FlightStandings = {
   rows: StandingRow[];
 };
 
+/** A pending move request. The full requester name is not in this type. */
+export type PendingMove = {
+  id: string;
+  matchId: string;
+  fromSlotId: string | null;
+  toSlotId: string | null;
+  createdAt: string;
+  requesterLabel: string | null;
+};
+
 export type SkinTallyRow = {
   teamId: string;
   teamName: string;
   flightId: string | null;
+  /** Skins that count. Week 1 St Andrews is not in here while it is pending. */
   skins: number;
+  /** Skins a team is holding that are not won yet. */
+  pending: number;
+};
+
+export type CourseHole = {
+  hole: number;
+  par: number | null;
+  yardage: number | null;
+  strokeIndex: number | null;
+};
+
+/** Public scorecard facts. Empty when the courses table is missing or unfilled. */
+export type Course = {
+  id: string;
+  /** Matches weeks.course, weeks.parCourse, or skins.course. */
+  name: string;
+  slug: string;
+  officialName: string | null;
+  location: string | null;
+  teeName: string | null;
+  ninePar: number | null;
+  nineYardage: number | null;
+  totalPar: number | null;
+  totalYardage: number | null;
+  courseRating: number | null;
+  slope: number | null;
+  ratingNote: string | null;
+  trackmanName: string | null;
+  trackmanUrl: string | null;
+  sourceUrl: string | null;
+  sourceNote: string | null;
+  holes: CourseHole[];
 };

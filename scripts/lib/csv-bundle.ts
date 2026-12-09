@@ -282,5 +282,5 @@ export function loadBundleFromDir(dataDir: string): LeagueBundle {
     };
   });
 
-  return { league, season, flights, teams, players, weeks, slots, matches, skins };
+  return { league, season, flights, teams, players, weeks, slots, matches, skins, courses: [] };
 }

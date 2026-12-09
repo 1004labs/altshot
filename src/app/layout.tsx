@@ -42,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <div className="h-1 bg-gold" />
         <header className="sticky top-0 z-30 border-b border-gold/30 bg-olive/95 pt-[env(safe-area-inset-top)] backdrop-blur">
-          <div className="mx-auto w-full max-w-3xl px-4 pt-3">
+          <div className="mx-auto w-full min-w-0 max-w-3xl px-4 pt-3">
             <Link href="/" className="flex items-center gap-3">
               <Image
                 src="/logo.png"
@@ -66,9 +66,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </div>
         </header>
-        <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</div>
+        <div className="mx-auto w-full min-w-0 max-w-3xl flex-1 px-4 py-6">{children}</div>
         <footer className="border-t border-line">
-          <div className="mx-auto w-full max-w-3xl px-4 py-6 text-sm leading-6 text-muted">
+          <div className="mx-auto w-full min-w-0 max-w-3xl px-4 py-6 text-sm leading-6 text-muted">
             <p className="font-display text-xl text-cream">AltShot</p>
             <p>Walden Wednesday Warriors.</p>
             <p>A 10:04 Labs board for the league. The golf shop runs the show. This page just reads the card.</p>

@@ -1,6 +1,7 @@
 import { formatTeeTime } from "@/lib/data/format";
-import type { PresentedMatch, Side } from "@/lib/present";
+import { flightSurface, type PresentedMatch, type Side } from "@/lib/present";
 import { GhostChip } from "./GhostChip";
+import { TeamLink } from "./TeamLink";
 
 function SideName({
   side,
@@ -12,8 +13,8 @@ function SideName({
   align: "left" | "right";
 }) {
   return (
-    <span className={`block leading-5 ${align === "right" ? "text-right" : "text-left"} ${dim ? "text-muted" : "font-medium text-cream"}`}>
-      <span className={side.isGhost ? "italic" : undefined}>{side.name}</span>
+    <span className={`block min-w-0 break-words leading-5 ${align === "right" ? "text-right" : "text-left"} ${dim ? "text-muted" : "font-medium text-cream"}`}>
+      <TeamLink name={side.name} id={side.id} ghost={side.isGhost} />
       {side.isGhost ? <GhostChip /> : null}
       {side.excluded ? (
         <span className="mt-0.5 block text-[11px] font-normal uppercase tracking-[0.12em] text-muted">
@@ -33,16 +34,19 @@ function ResultRow({ match }: { match: PresentedMatch }) {
 
   return (
     <div
-      className={`rounded-xl border px-3 py-3 ${
-        match.isParMatch ? "border-gold/70 bg-olive-deep" : "border-line bg-raised"
-      }`}
+      className={`rounded-xl border px-3 py-3 ${flightSurface(match.flightTag, match.isParMatch)}`}
     >
+      {match.flightTag ? (
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">
+          {match.flightTag}
+        </p>
+      ) : null}
       {match.isParMatch ? (
         <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
           PAR match
         </p>
       ) : null}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         {match.sideA ? <SideName side={match.sideA} dim={dimA} align="left" /> : <span />}
         <span className="text-center text-sm font-semibold tabular-nums text-gold">{margin}</span>
         {match.sideB ? <SideName side={match.sideB} dim={dimB} align="right" /> : <span />}

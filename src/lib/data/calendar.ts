@@ -1,3 +1,4 @@
+import { leagueDayEnd } from "./format";
 import type { Match, Week } from "./types";
 
 export type WeekPhase = "past" | "today" | "upcoming";
@@ -8,12 +9,12 @@ export function selectFeaturedWeek(weeks: Week[], today: string): Week {
   if (sorted.length === 0) {
     throw new Error("Season has no weeks.");
   }
-  const onDeck = sorted.find((week) => (week.endDate ?? week.date) >= today);
+  const onDeck = sorted.find((week) => leagueDayEnd(week.date, week.endDate) >= today);
   return onDeck ?? sorted[sorted.length - 1];
 }
 
 export function weekPhase(week: Week, today: string): WeekPhase {
-  const end = week.endDate ?? week.date;
+  const end = leagueDayEnd(week.date, week.endDate);
   if (end < today) return "past";
   if (week.date > today) return "upcoming";
   return "today";
