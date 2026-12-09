@@ -1,6 +1,6 @@
--- AltShot slice 1 schema draft.
--- Not applied anywhere. No Supabase project is created by this repo.
--- Slice 2 loads /data into these tables and points src/lib/data at Postgres.
+-- AltShot base schema.
+-- One self-contained migration for a fresh database. Tables, RLS, grants only.
+-- It holds no league data: rows are loaded separately (kept outside this repo).
 -- Magic-link auth (slice 2) maps auth.users.email to players.email.
 -- This file does not create anything in the auth schema.
 
@@ -17,8 +17,20 @@ create table leagues (
   club text,
   location text,
   format text,
+  -- Display and scoring settings, so nothing about a league lives in code.
+  nine_label text not null default '',
+  tiebreaker text not null default '',
+  bay_count integer not null default 2 check (bay_count > 0),
+  points_win numeric(3, 1) not null default 1,
+  points_halved numeric(3, 1) not null default 0.5,
+  points_unfinished numeric(3, 1) not null default 0,
+  admin_role text not null default '',
   created_at timestamptz not null default now()
 );
+
+comment on column leagues.nine_label is 'Display label for the nine being played.';
+comment on column leagues.tiebreaker is 'Display-only tiebreaker label. Ties share a rank.';
+comment on column leagues.admin_role is 'Display-only role of the league admin (the player with is_admin).';
 
 create table seasons (
   id uuid primary key default gen_random_uuid(),
@@ -233,6 +245,7 @@ create table one_liners (
 -- ---------------------------------------------------------------------------
 -- Public read on the board. Writes wait for slice 2 auth.
 -- Stub tables stay locked (RLS on, no policies, no grants).
+-- No anon INSERT/UPDATE/DELETE anywhere: no grants and no write policies.
 -- ---------------------------------------------------------------------------
 
 alter table leagues enable row level security;
@@ -255,8 +268,17 @@ alter table awards enable row level security;
 alter table award_votes enable row level security;
 alter table one_liners enable row level security;
 
-grant select on leagues, seasons, flights, teams, players, team_players, weeks, slots, matches, skins
+-- Supabase hands new public tables broad default grants. Lock them down: the
+-- board tables are SELECT-only, and players only exposes columns that are safe
+-- to publish (never email or GHIN index).
+revoke all on leagues, seasons, flights, teams, players, team_players, weeks, slots, matches, skins,
+  time_change_requests, sub_notices, extras_rounds, extras_opt_ins, extras_pairings,
+  extras_payments, awards, award_votes, one_liners
+  from anon, authenticated;
+
+grant select on leagues, seasons, flights, teams, team_players, weeks, slots, matches, skins
   to anon, authenticated;
+grant select (id, league_id, name, is_admin) on players to anon, authenticated;
 
 create policy leagues_public_read on leagues for select to anon, authenticated using (true);
 create policy seasons_public_read on seasons for select to anon, authenticated using (true);
