@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "check": "tsx scripts/check-standings.ts",
-    "test": "tsx scripts/test-compute.ts"
+    "test": "tsx scripts/test-compute.ts && tsx scripts/test-moves.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

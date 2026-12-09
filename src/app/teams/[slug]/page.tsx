@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GhostChip } from "@/components/GhostChip";
+import { NeedsOk } from "@/components/NeedsOk";
 import { NetScore } from "@/components/NetScore";
 import { NotConnected } from "@/components/NotConnected";
 import { PageHeader } from "@/components/PageHeader";
@@ -14,6 +15,8 @@ import { skinHolderId, skinResult } from "@/lib/data/skin-status";
 import { coursePath, slugify } from "@/lib/data/slug";
 import { summarizeTeam } from "@/lib/data/team-summary";
 import type { Match, Team, Week } from "@/lib/data/types";
+import { loadMoveBoard } from "@/lib/data/move-board";
+import { owesOn } from "@/lib/moves/board";
 import { getLeagueToday } from "@/lib/today";
 
 export async function generateStaticParams() {
@@ -48,7 +51,7 @@ function pointsFor(match: Match, team: Team): number {
 export default async function TeamPage({ params }: { params: Promise<{ slug: string }> }) {
   if (!isLeagueConnected()) return <NotConnected />;
   const { slug } = await params;
-  const [teams, flights, weeks, matches, skins, courses, today] = await Promise.all([
+  const [teams, flights, weeks, matches, skins, courses, today, board] = await Promise.all([
     data.getTeams(),
     data.getFlights(),
     data.getWeeks(),
@@ -56,6 +59,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
     data.getSkins(),
     data.getCourses(),
     getLeagueToday(),
+    loadMoveBoard(),
   ]);
   const team = teams.find((item) => slugify(item.name) === slug);
   if (!team) notFound();
@@ -80,6 +84,21 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
 
   return (
     <main id="content">
+      <NeedsOk
+        items={board.requests
+          .filter(
+            (request) =>
+              request.status === "pending" &&
+              owesOn(request).some((playerId) => team.players.some((player) => player.id === playerId)),
+          )
+          .map((request) => ({
+            requestId: request.id,
+            label: request.label,
+            playerIds: owesOn(request).filter((playerId) =>
+              team.players.some((player) => player.id === playerId),
+            ),
+          }))}
+      />
       <PageHeader eyebrow={flight?.name ?? "Team"} title={team.name}>
         {team.players.length > 0 ? (
           <p>{team.players.map((player) => player.name).join(" · ")}</p>

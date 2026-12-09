@@ -13,19 +13,25 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { requestTimeChange } from "@/app/actions/request-move";
+import { createSwapRequest } from "@/app/actions/swap-requests";
 import { formatTeeTime } from "@/lib/data/format";
 import type { PendingMove } from "@/lib/data/types";
+import type { MovePlayer, MoveRequestView } from "@/lib/moves/board";
+import { progressPair } from "@/lib/moves/board";
 import { flightSurface, type PresentedMatch } from "@/lib/present";
 import type { BayCard, TeeGroup } from "@/lib/tee-sheet";
 import { GhostChip } from "./GhostChip";
+import { PlayerPicker, usePlayerId } from "./PlayerPicker";
 import { TeamLink } from "./TeamLink";
+
+type Roster = { teamId: string; players: MovePlayer[] };
 
 type Draft = {
   match: PresentedMatch;
   from: BayCard;
-  to: BayCard;
+  targets: BayCard[];
 };
 
 function matchLabel(match: PresentedMatch): string {
@@ -122,12 +128,14 @@ function CardBody({ match }: { match: PresentedMatch }) {
 function DraggableCard({
   match,
   selected,
+  requested,
   moves,
   sheet,
   onSelect,
 }: {
   match: PresentedMatch;
   selected: boolean;
+  requested: boolean;
   moves: PendingMove[];
   sheet: TeeGroup[];
   onSelect: (match: PresentedMatch) => void;
@@ -144,12 +152,12 @@ function DraggableCard({
       role="group"
       aria-roledescription="draggable match"
       aria-label={`Drag ${matchLabel(match)} to another bay`}
-      className={`cursor-grab touch-pan-y rounded-xl border px-3 py-3 active:cursor-grabbing ${flightSurface(
-        match.flightTag,
-        match.isParMatch,
-      )} ${selected ? "ring-2 ring-gold" : ""} ${isDragging ? "opacity-40" : ""}`}
+      className={`cursor-grab touch-pan-y rounded-xl border px-3 py-3 active:cursor-grabbing ${
+        requested ? "border-amber-400 bg-amber-400/10" : flightSurface(match.flightTag, match.isParMatch)
+      } ${selected ? "ring-2 ring-gold" : ""} ${isDragging ? "opacity-40" : ""}`}
       onClick={() => onSelect(match)}
     >
+      {requested ? <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-200">Move requested</p> : null}
       {selected ? <p className="mb-2 text-[11px] text-gold">Tap a bay</p> : null}
       <CardBody match={match} />
       <MoveChips matchId={match.id} moves={moves} sheet={sheet} />
@@ -160,6 +168,8 @@ function DraggableCard({
 function Bay({
   bay,
   selectedId,
+  requestedMatchIds,
+  ghosts,
   moves,
   sheet,
   onSelect,
@@ -167,6 +177,8 @@ function Bay({
 }: {
   bay: BayCard;
   selectedId: string | null;
+  requestedMatchIds: Set<string>;
+  ghosts: { key: string; title: string; detail: string; href?: string }[];
   moves: PendingMove[];
   sheet: TeeGroup[];
   onSelect: (match: PresentedMatch) => void;
@@ -189,6 +201,7 @@ function Bay({
         <DraggableCard
           match={match}
           selected={selectedId === match.id}
+          requested={requestedMatchIds.has(match.id)}
           moves={moves}
           sheet={sheet}
           onSelect={onSelect}
@@ -200,6 +213,18 @@ function Bay({
           {match ? <MoveChips matchId={match.id} moves={moves} sheet={sheet} /> : null}
         </div>
       )}
+      {ghosts.map((ghost) => (
+        <div key={ghost.key} className="mt-2 rounded-xl border border-dashed border-amber-400 bg-amber-400/10 px-3 py-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-200">Requested</p>
+          <p className="mt-1 text-sm text-cream">{ghost.title}</p>
+          <p className="mt-1 text-xs text-amber-100">{ghost.detail}</p>
+          {ghost.href ? (
+            <Link href={ghost.href} className="mt-2 inline-block text-xs font-semibold text-gold">
+              Open the request
+            </Link>
+          ) : null}
+        </div>
+      ))}
       {armed ? (
         <button
           type="button"
@@ -213,17 +238,24 @@ function Bay({
   );
 }
 
+function playersFor(match: PresentedMatch, rosters: Roster[]): { id: string; name: string }[] {
+  const ids = [match.sideA?.id, match.sideB?.id].filter((id): id is string => Boolean(id));
+  const players = ids.flatMap((id) => rosters.find((roster) => roster.teamId === id)?.players ?? []);
+  return [...new Map(players.map((player) => [player.id, player])).values()];
+}
+
 function MoveSheet({
   draft,
+  rosters,
   onClose,
 }: {
   draft: Draft | null;
+  rosters: Roster[];
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const nameId = useId();
   const noteId = useId();
-  const [name, setName] = useState("");
+  const [playerId, choosePlayer] = usePlayerId();
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -235,19 +267,18 @@ function MoveSheet({
     if (!draft && dialog.open) dialog.close();
   }, [draft]);
 
-  const occupant = draft?.to.match && draft.to.match.id !== draft.match.id ? draft.to.match : null;
+  const matchPlayers = draft ? playersFor(draft.match, rosters) : [];
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!draft || sending) return;
+    if (!draft || sending || !playerId) return;
     setSending(true);
     setError(null);
-    const result = await requestTimeChange({
+    const result = await createSwapRequest({
       matchId: draft.match.id,
-      fromSlotId: draft.from.slotId,
-      toSlotId: draft.to.slotId,
-      requesterName: name,
+      playerId,
       note,
+      slotIds: draft.targets.map((target) => target.slotId),
     });
     setSending(false);
     if (!result.ok) {
@@ -275,8 +306,8 @@ function MoveSheet({
               Request’s in.
             </h2>
             <p className="mt-3 text-sm leading-6 text-muted">
-              The shop has the note. {matchLabel(draft.match)} stays in {placeLabel(draft.from)} until
-              somebody says yes.
+              {matchLabel(draft.match)} stays in {placeLabel(draft.from)} until every player who has
+              to say yes has said it. Then the first bay that clears swaps, and the rest expire.
             </p>
             <button
               type="button"
@@ -292,26 +323,24 @@ function MoveSheet({
               Request move
             </h2>
             <p className="mt-3 text-sm leading-6">
-              {matchLabel(draft.match)} from {placeLabel(draft.from)} to {placeLabel(draft.to)}.
+              {matchLabel(draft.match)} from {placeLabel(draft.from)}, asking for{" "}
+              {draft.targets.map((target) => placeLabel(target)).join(", ")}.
             </p>
-            {occupant ? (
-              <p className="mt-1 text-sm leading-6 text-gold">
-                (swap with {matchLabel(occupant)})
-              </p>
-            ) : null}
-            <label className="mt-4 block text-sm" htmlFor={nameId}>
-              Who’s asking?
-              <input
-                id={nameId}
-                name="requester"
-                required
-                maxLength={60}
-                autoComplete="name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-line bg-olive-deep px-3 py-2 text-cream"
-              />
-            </label>
+            <ul className="mt-2 space-y-1 text-sm text-gold">
+              {draft.targets.map((target) => {
+                const other = target.match && target.match.id !== draft.match.id ? target.match : null;
+                const swapping = Boolean(other && !other.isOpen);
+                return (
+                  <li key={target.slotId}>
+                    {placeLabel(target)}
+                    {swapping ? ` (swap with ${matchLabel(other!)})` : " (empty bay)"}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-4">
+              <PlayerPicker players={matchPlayers} value={playerId} onChange={choosePlayer} />
+            </div>
             <label className="mt-3 block text-sm" htmlFor={noteId}>
               Note, if you need one
               <textarea
@@ -332,7 +361,7 @@ function MoveSheet({
             <div className="mt-4 flex flex-col gap-2">
               <button
                 type="submit"
-                disabled={sending || name.trim().length === 0}
+                disabled={sending || !playerId}
                 className="rounded-full bg-gold px-4 py-3 text-sm font-semibold text-ink disabled:opacity-50"
               >
                 {sending ? "Sending…" : "Send request"}
@@ -356,12 +385,17 @@ export function TeeSheet({
   sheet,
   loose,
   moves,
+  requests,
+  rosters,
 }: {
   sheet: TeeGroup[];
   loose: PresentedMatch[];
   moves: PendingMove[];
+  requests: MoveRequestView[];
+  rosters: Roster[];
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [picks, setPicks] = useState<{ matchId: string; slotIds: string[] } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const ignoreClick = useRef(false);
@@ -378,12 +412,26 @@ export function TeeSheet({
     return bays.find((bay) => bay.match?.id === matchId);
   }
 
-  function openDraft(match: PresentedMatch, to: BayCard) {
+  function addPick(match: PresentedMatch, to: BayCard) {
     const from = bayOf(match.id);
-    if (!from || from.slotId === to.slotId) return;
+    if (!from || from.slotId === to.slotId || match.isOpen) return;
     setSelectedId(null);
-    setDraft({ match, from, to });
+    setPicks((current) => {
+      if (!current || current.matchId !== match.id) return { matchId: match.id, slotIds: [to.slotId] };
+      if (current.slotIds.includes(to.slotId)) return current;
+      return { ...current, slotIds: [...current.slotIds, to.slotId] };
+    });
   }
+
+  const pickedMatch = picks ? matches.find((match) => match.id === picks.matchId) : undefined;
+  const pickedBays = picks
+    ? picks.slotIds
+        .map((id) => bays.find((bay) => bay.slotId === id))
+        .filter((bay): bay is BayCard => Boolean(bay))
+    : [];
+  const requestedMatchIds = new Set(
+    requests.filter((request) => request.status === "pending").map((request) => request.matchId),
+  );
 
   function onDragEnd(event: DragEndEvent) {
     ignoreClick.current = true;
@@ -396,7 +444,7 @@ export function TeeSheet({
     const match = matches.find((item) => item.id === matchId);
     const to = slotId ? bays.find((bay) => bay.slotId === slotId) : undefined;
     if (!match || !to) return;
-    openDraft(match, to);
+    addPick(match, to);
   }
 
   function onDragStart(event: DragStartEvent) {
@@ -435,6 +483,8 @@ export function TeeSheet({
                       key={bay.slotId}
                       bay={bay}
                       selectedId={selectedId}
+                      requestedMatchIds={requestedMatchIds}
+                      ghosts={ghostsFor(bay, picks, requests, sheet)}
                       moves={moves}
                       sheet={sheet}
                       onSelect={(match) => {
@@ -443,7 +493,7 @@ export function TeeSheet({
                       }}
                       onChoose={(target) => {
                         const match = matches.find((item) => item.id === selectedId);
-                        if (match) openDraft(match, target);
+                        if (match) addPick(match, target);
                       }}
                     />
                   ))}
@@ -474,11 +524,71 @@ export function TeeSheet({
           </ul>
         </section>
       ) : null}
+      {pickedMatch && pickedBays.length > 0 ? (
+        <div className="sticky bottom-3 mt-4 rounded-xl border border-amber-400/70 bg-olive px-3 py-3 shadow-lg">
+          <p className="text-sm text-cream">
+            {matchLabel(pickedMatch)} · {pickedBays.length} {pickedBays.length === 1 ? "bay" : "bays"} picked
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              className="rounded-full bg-gold px-4 py-2 text-sm font-semibold text-ink"
+              onClick={() => {
+                const from = bayOf(pickedMatch.id);
+                if (!from) return;
+                setDraft({ match: pickedMatch, from, targets: pickedBays });
+              }}
+            >
+              Send request
+            </button>
+            <button
+              type="button"
+              className="rounded-full border border-line px-4 py-2 text-sm text-cream"
+              onClick={() => setPicks(null)}
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      ) : null}
       <MoveSheet
-        key={draft ? `${draft.match.id}:${draft.to.slotId}` : "closed"}
+        key={draft ? draft.targets.map((target) => target.slotId).join(",") : "closed"}
         draft={draft}
-        onClose={() => setDraft(null)}
+        rosters={rosters}
+        onClose={() => {
+          setDraft(null);
+          setPicks(null);
+        }}
       />
     </div>
   );
+}
+
+function ghostsFor(
+  bay: BayCard,
+  picks: { matchId: string; slotIds: string[] } | null,
+  requests: MoveRequestView[],
+  sheet: TeeGroup[],
+): { key: string; title: string; detail: string; href?: string }[] {
+  const ghosts: { key: string; title: string; detail: string; href?: string }[] = [];
+  if (picks?.slotIds.includes(bay.slotId)) {
+    const home = sheet.flatMap((group) => group.bays).find((item) => item.match?.id === picks.matchId);
+    ghosts.push({
+      key: `pick-${picks.matchId}`,
+      title: home?.match ? matchLabel(home.match) : "Move",
+      detail: "Not sent yet",
+    });
+  }
+  for (const request of requests) {
+    if (request.status !== "pending") continue;
+    const target = request.targets.find((item) => item.slotId === bay.slotId && item.status === "pending");
+    if (!target) continue;
+    ghosts.push({
+      key: target.id,
+      title: request.label,
+      detail: progressPair(request, target),
+      href: `/requests/${request.id}`,
+    });
+  }
+  return ghosts;
 }

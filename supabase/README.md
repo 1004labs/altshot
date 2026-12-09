@@ -5,6 +5,7 @@ Apply the files in `migrations/` in order (`supabase db push`, or paste each fil
 - `0001_init.sql` is the league schema.
 - `0002_courses.sql` adds public course facts. The site omits them if it hasn’t been applied.
 - `0003_open_requests.sql` is temporary and open for testing. Anon can insert a pending move request and read a few public columns. The site still loads if it hasn’t been applied; sending a request shows an error in the sheet instead of crashing.
+- `0004_swap_approvals.sql` is the group approval flow. Anon files a request and votes through a function. The function is the only thing that swaps matches. The site still loads if it hasn’t been applied.
 
 `0002` includes scorecard numbers copied from public course pages. League rows (players, teams, results) are not in this repository. Load those separately, after the migrations, with the private seed script.
 
