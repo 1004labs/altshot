@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-outfit), "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: var(--font-fraunces), Palatino, "Palatino Linotype", serif;
+  --color-olive: #34382c;
+  --color-olive-deep: #2a2d23;
+  --color-raised: #3e4334;
+  --color-line: #5c614e;
+  --color-gold: #d4a054;
+  --color-ink: #23261c;
+  --color-cream: #d8d4c0;
+  --color-muted: #c2bca6;
+}
+
+html {
+  background: #34382c;
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100%;
+  background:
+    radial-gradient(900px 420px at 50% -80px, rgba(212, 160, 84, 0.16), transparent 60%),
+    #34382c;
+  color: #d8d4c0;
+  font-family: var(--font-outfit), "Avenir Next", "Segoe UI", sans-serif;
+}
+
+::selection {
+  background: #d4a054;
+  color: #23261c;
+}
+
+.nav-scroll {
+  scrollbar-width: none;
+}
+
+.nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+:focus-visible {
+  outline: 2px solid #d4a054;
+  outline-offset: 3px;
+}

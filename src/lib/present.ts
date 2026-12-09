@@ -1,0 +1,86 @@
+import type { Match, MatchStatus, Slot, Team } from "./data/types";
+
+export type Side = {
+  name: string;
+  isGhost: boolean;
+  excluded: boolean;
+};
+
+export type PresentedMatch = {
+  id: string;
+  time: string | null;
+  bay: string | null;
+  sideA: Side | null;
+  sideB: Side | null;
+  isParMatch: boolean;
+  isOpen: boolean;
+  margin: string | null;
+  winner: "a" | "b" | "halved" | null;
+  status: MatchStatus;
+  note: string | null;
+  sortOrder: number;
+};
+
+export function presentWeekMatches(
+  matches: Match[],
+  teams: Team[],
+  slots: Slot[],
+  weekId: string,
+): PresentedMatch[] {
+  const teamById = new Map(teams.map((team) => [team.id, team]));
+  const slotById = new Map(slots.map((slot) => [slot.id, slot]));
+
+  return matches
+    .filter((match) => match.weekId === weekId)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((match) => {
+      const slot = match.slotId ? slotById.get(match.slotId) : undefined;
+      const side = (id: string | null): Side | null => {
+        if (!id) return null;
+        const team = teamById.get(id);
+        return {
+          name: team?.name ?? "Unknown",
+          isGhost: Boolean(team?.isGhost),
+          excluded: Boolean(team?.excludeFromStandings),
+        };
+      };
+      let winner: PresentedMatch["winner"] = null;
+      if (match.margin === "halved") winner = "halved";
+      else if (match.winnerTeamId && match.winnerTeamId === match.teamAId) winner = "a";
+      else if (match.winnerTeamId && match.winnerTeamId === match.teamBId) winner = "b";
+
+      return {
+        id: match.id,
+        time: slot?.time ?? null,
+        bay: slot?.bay ?? null,
+        sideA: side(match.teamAId),
+        sideB: side(match.teamBId),
+        isParMatch: match.isParMatch,
+        isOpen: match.isOpen,
+        margin: match.margin,
+        winner,
+        status: match.status,
+        note: match.note,
+        sortOrder: match.sortOrder,
+      };
+    });
+}
+
+/** The real team that drew PAR, ignoring unknown entries like Team N. */
+export function ghostDraw(matches: PresentedMatch[]): string | null {
+  const match = matches.find(
+    (item) =>
+      item.isParMatch &&
+      !item.isOpen &&
+      !item.sideA?.excluded &&
+      !item.sideB?.excluded,
+  );
+  if (!match) return null;
+  if (match.sideB?.isGhost) return match.sideA?.name ?? null;
+  if (match.sideA?.isGhost) return match.sideB?.name ?? null;
+  return null;
+}
+
+export function hasExcludedSide(matches: PresentedMatch[]): boolean {
+  return matches.some((match) => match.sideA?.excluded || match.sideB?.excluded);
+}
