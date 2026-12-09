@@ -1,6 +1,7 @@
 import { GhostChip } from "@/components/GhostChip";
 import { PageHeader } from "@/components/PageHeader";
-import { data } from "@/lib/data";
+import { data, isLeagueConnected } from "@/lib/data";
+import { NotConnected } from "@/components/NotConnected";
 import type { Team } from "@/lib/data/types";
 
 export const metadata = {
@@ -12,6 +13,7 @@ function byRoster(a: Team, b: Team): number {
 }
 
 export default async function TeamsPage() {
+  if (!isLeagueConnected()) return <NotConnected />;
   const [league, flights, teams, players] = await Promise.all([
     data.getLeague(),
     data.getFlights(),
@@ -69,8 +71,8 @@ export default async function TeamsPage() {
       </div>
 
       <p className="mt-6 text-xs leading-5 text-muted">
-        Team N shows up in the results, unfinished against PAR. It isn’t a team we can name, so it
-        isn’t on this roster or the board.
+        Some entries in the results aren’t a team we can name, so they aren’t on this roster
+        or the board.
       </p>
     </main>
   );

@@ -16,7 +16,7 @@ function round1(value: number): number {
 /**
  * Season points come from match rows only.
  * Win = 1, halved = 0.5, unfinished = 0, already stored on each side.
- * Teams flagged excludeFromStandings (Team N) are left off, and their matches
+ * Teams flagged excludeFromStandings (unknown entries) are left off, and their matches
  * do not move anyone else's total. PAR stays, ghost and all, usually on 0.
  * Ties share a rank. Head-to-head is the league's tiebreaker and is not applied.
  */

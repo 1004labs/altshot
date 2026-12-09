@@ -7,9 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check": "tsx scripts/check-standings.ts"
+    "check": "tsx scripts/check-standings.ts",
+    "test": "tsx scripts/test-compute.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

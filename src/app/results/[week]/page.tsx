@@ -4,14 +4,15 @@ import { Cooking } from "@/components/Cooking";
 import { MatchList } from "@/components/MatchList";
 import { PageHeader } from "@/components/PageHeader";
 import { WeekSwitcher } from "@/components/WeekSwitcher";
-import { data } from "@/lib/data";
-import { findWeekBySlug, weekHasCard, weekSlug } from "@/lib/data/calendar";
+import { data, isLeagueConnected } from "@/lib/data";
+import { NotConnected } from "@/components/NotConnected";
+import { weekStaticParams } from "@/lib/week-params";
+import { findWeekBySlug, weekHasCard } from "@/lib/data/calendar";
 import { formatWeekSpan } from "@/lib/data/format";
 import { ghostDraw, hasExcludedSide, presentWeekMatches } from "@/lib/present";
 
 export async function generateStaticParams() {
-  const weeks = await data.getWeeks();
-  return weeks.map((week) => ({ week: weekSlug(week) }));
+  return weekStaticParams();
 }
 
 export async function generateMetadata({
@@ -30,6 +31,7 @@ export default async function ResultsWeekPage({
 }: {
   params: Promise<{ week: string }>;
 }) {
+  if (!isLeagueConnected()) return <NotConnected />;
   const { week: slug } = await params;
   const [weeks, teams, matches, slots] = await Promise.all([
     data.getWeeks(),
@@ -81,8 +83,8 @@ export default async function ResultsWeekPage({
           <MatchList matches={card} />
           {hasExcludedSide(card) ? (
             <p className="mt-4 text-xs leading-5 text-muted">
-              Team N shows up unfinished against PAR. Nobody’s claimed that entry, so it stays off
-              the roster and the board.
+              One entry on this card isn’t on a roster. Nobody’s claimed it, so it stays off the
+              roster and the board.
             </p>
           ) : null}
         </>

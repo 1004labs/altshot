@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { data } from "@/lib/data";
+import { data, isLeagueConnected } from "@/lib/data";
+import { NotConnected } from "@/components/NotConnected";
 import { weekHasCard, weekPhase, weekSlug } from "@/lib/data/calendar";
 import { formatWeekSpan } from "@/lib/data/format";
 import { ghostDraw, presentWeekMatches } from "@/lib/present";
@@ -11,6 +12,7 @@ export const metadata = {
 };
 
 export default async function SchedulePage() {
+  if (!isLeagueConnected()) return <NotConnected />;
   const today = await getLeagueToday();
   const [weeks, teams, matches, slots, league] = await Promise.all([
     data.getWeeks(),
@@ -59,7 +61,7 @@ export default async function SchedulePage() {
               ) : null}
               {!posted && phase !== "past" ? (
                 <p className="mt-3 font-display text-xl leading-none text-gold">
-                  TBD. the shop’s still cooking.
+                  TBD. The shop’s still cooking.
                 </p>
               ) : null}
               <p className="mt-3 text-sm">

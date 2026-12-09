@@ -71,7 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="mx-auto w-full max-w-3xl px-4 py-6 text-sm leading-6 text-muted">
             <p className="font-display text-xl text-cream">AltShot</p>
             <p>Walden Wednesday Warriors · Club Walden, Aurora, OH.</p>
-            <p>A 10:04 Labs board for the league. the shop runs the shop. This page just reads the card.</p>
+            <p>A 10:04 Labs board for the league. The golf shop runs the show. This page just reads the card.</p>
           </div>
         </footer>
       </body>

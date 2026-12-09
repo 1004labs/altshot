@@ -66,7 +66,7 @@ export function presentWeekMatches(
     });
 }
 
-/** The real team that drew PAR, ignoring unknown entries like Team N. */
+/** The real team that drew PAR, ignoring unknown entries. */
 export function ghostDraw(matches: PresentedMatch[]): string | null {
   const match = matches.find(
     (item) =>

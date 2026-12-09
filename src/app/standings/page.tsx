@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/PageHeader";
 import { StandingsTable } from "@/components/StandingsTable";
-import { data } from "@/lib/data";
+import { data, isLeagueConnected } from "@/lib/data";
+import { NotConnected } from "@/components/NotConnected";
 import { formatShortDate } from "@/lib/data/format";
 
 export const metadata = {
@@ -8,6 +9,7 @@ export const metadata = {
 };
 
 export default async function StandingsPage() {
+  if (!isLeagueConnected()) return <NotConnected />;
   const standings = await data.getStandings();
   const through = standings[0]?.weeks.at(-1);
 

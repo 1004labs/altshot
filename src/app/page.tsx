@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Cooking } from "@/components/Cooking";
 import { MatchList } from "@/components/MatchList";
 import { PageHeader } from "@/components/PageHeader";
-import { data } from "@/lib/data";
+import { data, isLeagueConnected } from "@/lib/data";
+import { NotConnected } from "@/components/NotConnected";
 import { selectFeaturedWeek, weekHasCard, weekPhase } from "@/lib/data/calendar";
 import { formatMonthDay, formatShortDate, formatTotal, formatWeekday, formatWeekSpan } from "@/lib/data/format";
 import { ghostDraw, presentWeekMatches } from "@/lib/present";
@@ -13,6 +14,7 @@ export const metadata = {
 };
 
 export default async function HomePage() {
+  if (!isLeagueConnected()) return <NotConnected />;
   const today = await getLeagueToday();
   const [league, weeks, teams, matches, slots, standings] = await Promise.all([
     data.getLeague(),
@@ -64,7 +66,7 @@ export default async function HomePage() {
           matches={card}
           timedHint={
             card.some((match) => match.time)
-              ? "Two bays a tee time. the shop didn’t say which screen is which."
+              ? "Two bays a tee time. Nobody said which screen is which."
               : undefined
           }
         />

@@ -30,8 +30,15 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (real values stay local; .env.example is the template)
 .env*
+!.env.example
+
+# private league data must never be committed
+/private/
+/data/
+/seed/
+/docs/screenshots/
 
 # vercel
 .vercel

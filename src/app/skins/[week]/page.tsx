@@ -4,14 +4,15 @@ import { Cooking } from "@/components/Cooking";
 import { PageHeader } from "@/components/PageHeader";
 import { SkinsTable } from "@/components/SkinsTable";
 import { WeekSwitcher } from "@/components/WeekSwitcher";
-import { data } from "@/lib/data";
-import { findWeekBySlug, weekSlug } from "@/lib/data/calendar";
+import { data, isLeagueConnected } from "@/lib/data";
+import { NotConnected } from "@/components/NotConnected";
+import { weekStaticParams } from "@/lib/week-params";
+import { findWeekBySlug } from "@/lib/data/calendar";
 import { formatWeekSpan } from "@/lib/data/format";
 import type { Skin, Team, Week } from "@/lib/data/types";
 
 export async function generateStaticParams() {
-  const weeks = await data.getWeeks();
-  return weeks.map((week) => ({ week: weekSlug(week) }));
+  return weekStaticParams();
 }
 
 export async function generateMetadata({
@@ -57,6 +58,7 @@ export default async function SkinsWeekPage({
 }: {
   params: Promise<{ week: string }>;
 }) {
+  if (!isLeagueConnected()) return <NotConnected />;
   const { week: slug } = await params;
   const [weeks, teams, skins, tally] = await Promise.all([
     data.getWeeks(),
