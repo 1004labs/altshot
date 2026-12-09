@@ -1,7 +1,7 @@
 import { cacheLife } from "next/cache";
 
 /**
- * League clock is Club Walden's, America/New_York.
+ * League clock is America/New_York.
  * Cached for an hour so the featured week rolls forward without a redeploy.
  * ALTSHOT_TODAY=YYYY-MM-DD pins the date for a screenshot or a check.
  */

@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s · AltShot",
   },
   description:
-    "Walden Wednesday Warriors — Club Walden’s indoor alternate-shot league in Aurora, OH. Public board, no login.",
+    "Walden Wednesday Warriors — indoor alternate-shot league. Public board, no login.",
   applicationName: "AltShot",
 };
 
@@ -55,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <span className="min-w-0">
                 <span className="block font-display text-[1.7rem] leading-none text-gold">AltShot</span>
                 <span className="mt-1 block truncate text-xs text-muted">
-                  Walden Wednesday · Aurora, OH
+                  Walden Wednesday
                 </span>
               </span>
             </Link>
@@ -70,7 +70,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="border-t border-line">
           <div className="mx-auto w-full max-w-3xl px-4 py-6 text-sm leading-6 text-muted">
             <p className="font-display text-xl text-cream">AltShot</p>
-            <p>Walden Wednesday Warriors · Club Walden, Aurora, OH.</p>
+            <p>Walden Wednesday Warriors.</p>
             <p>A 10:04 Labs board for the league. The golf shop runs the show. This page just reads the card.</p>
           </div>
         </footer>
