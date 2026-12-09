@@ -4,10 +4,13 @@ import { CourseFacts } from "@/components/CourseFacts";
 import { MatchList } from "@/components/MatchList";
 import { PageHeader } from "@/components/PageHeader";
 import { TeamLink } from "@/components/TeamLink";
+import { NeedsOk } from "@/components/NeedsOk";
 import { TeeSheet } from "@/components/TeeSheet";
 import { data, isLeagueConnected } from "@/lib/data";
 import { NotConnected } from "@/components/NotConnected";
+import { loadMoveBoard } from "@/lib/data/move-board";
 import { loadPendingMoves } from "@/lib/data/pending-moves";
+import { owesOn } from "@/lib/moves/board";
 import { selectFeaturedWeek, weekHasCard, weekPhase } from "@/lib/data/calendar";
 import { courseByName } from "@/lib/data/course-stats";
 import { formatMonthDay, formatShortDate, formatTotal, formatWeekday, formatWeekSpan } from "@/lib/data/format";
@@ -40,6 +43,14 @@ export default async function HomePage() {
   const placed = new Set(sheet.flatMap((group) => group.bays.map((bay) => bay.match?.id)));
   const loose = card.filter((match) => !placed.has(match.id));
   const moves = await loadPendingMoves();
+  const board = await loadMoveBoard();
+  const rosters = teams.map((team) => ({
+    teamId: team.id,
+    players: team.players.map((player) => ({ id: player.id, name: player.name })),
+  }));
+  const notices = board.requests
+    .filter((request) => request.status === "pending")
+    .map((request) => ({ requestId: request.id, label: request.label, playerIds: owesOn(request) }));
   const posted = weekHasCard(matches, featured.id);
   const drew = ghostDraw(card);
   const drewTeam = drew ? teams.find((team) => team.name === drew) : undefined;
@@ -93,7 +104,21 @@ export default async function HomePage() {
 
       {posted ? (
         sheet.length > 0 ? (
-          <TeeSheet sheet={sheet} loose={loose} moves={moves} />
+          <>
+            <NeedsOk items={notices} />
+            <p className="mb-3 text-sm">
+              <Link href="/requests" className="font-medium text-gold">
+                Swap requests
+              </Link>
+            </p>
+            <TeeSheet
+              sheet={sheet}
+              loose={loose}
+              moves={moves}
+              requests={board.requests}
+              rosters={rosters}
+            />
+          </>
         ) : (
           <MatchList matches={card} />
         )
