@@ -141,25 +141,18 @@ function DraggableCard({
   });
   return (
     <div
-      className={`rounded-xl border px-3 py-3 ${
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      role="group"
+      aria-roledescription="draggable match"
+      aria-label={`Drag ${matchLabel(match)} to another bay`}
+      className={`cursor-grab touch-pan-y rounded-xl border px-3 py-3 active:cursor-grabbing ${
         match.isParMatch ? "border-gold/70 bg-olive-deep" : "border-line bg-raised"
       } ${selected ? "ring-2 ring-gold" : ""} ${isDragging ? "opacity-40" : ""}`}
       onClick={() => onSelect(match)}
     >
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          className="rounded-full border border-line px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted"
-          aria-label={`Drag ${matchLabel(match)} to another bay`}
-          ref={setNodeRef}
-          {...listeners}
-          {...attributes}
-          onClick={(event) => event.stopPropagation()}
-        >
-          Drag
-        </button>
-        {selected ? <span className="text-[11px] text-gold">Tap a bay</span> : null}
-      </div>
+      {selected ? <p className="mb-2 text-[11px] text-gold">Tap a bay</p> : null}
       <CardBody match={match} />
       <MoveChips matchId={match.id} moves={moves} sheet={sheet} />
     </div>
@@ -375,7 +368,7 @@ export function TeeSheet({
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const ignoreClick = useRef(false);
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(PointerSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
     useSensor(KeyboardSensor),
   );
   const bays = sheet.flatMap((group) => group.bays);
@@ -415,9 +408,9 @@ export function TeeSheet({
   return (
     <div>
       <p className="mb-4 text-sm leading-6 text-muted">
-        Two screens a tee time. The card doesn’t name them, so they’re Bay 1 and Bay 2. Drag a
-        match into another bay, or tap the card and then tap the bay. Nothing moves until the shop
-        says yes.
+        Two screens a tee time. The card doesn’t name them, so they’re Bay 1 and Bay 2. Hold a
+        match, then drag it to another bay, or tap the card and then tap the bay. A quick tap on a
+        name still opens that team. Nothing moves until the shop says yes.
       </p>
       <p className="sr-only" aria-live="polite">
         {selected ? `${matchLabel(selected)} selected. Tap the bay you want.` : ""}
