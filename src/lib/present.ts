@@ -1,7 +1,10 @@
 import type { Match, MatchStatus, Slot, Team } from "./data/types";
 
 export type Side = {
+  /** Set when this side is a team we can open. */
+  id: string | null;
   name: string;
+  flightId: string | null;
   isGhost: boolean;
   excluded: boolean;
 };
@@ -39,7 +42,9 @@ export function presentWeekMatches(
         if (!id) return null;
         const team = teamById.get(id);
         return {
+          id: team ? id : null,
           name: team?.name ?? "Unknown",
+          flightId: team?.flightId ?? null,
           isGhost: Boolean(team?.isGhost),
           excluded: Boolean(team?.excludeFromStandings),
         };
@@ -83,4 +88,14 @@ export function ghostDraw(matches: PresentedMatch[]): string | null {
 
 export function hasExcludedSide(matches: PresentedMatch[]): boolean {
   return matches.some((match) => match.sideA?.excluded || match.sideB?.excluded);
+}
+
+/** The flight a match belongs to, when both sides agree. Open bays have none. */
+export function matchFlightId(match: PresentedMatch): string | null {
+  if (match.isOpen) return null;
+  const ids = [match.sideA?.flightId, match.sideB?.flightId].filter(
+    (id): id is string => Boolean(id),
+  );
+  const unique = [...new Set(ids)];
+  return unique.length === 1 ? unique[0] : null;
 }

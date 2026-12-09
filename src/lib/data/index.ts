@@ -29,6 +29,8 @@ export const data: LeagueRepository = repositoryFromBundle(loadBundle);
 export { NotConnectedError } from "./fetch-bundle";
 export type { LeagueRepository } from "./repository";
 export type {
+  Course,
+  CourseHole,
   CourseType,
   Flight,
   FlightStandings,

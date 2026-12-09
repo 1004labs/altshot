@@ -21,7 +21,7 @@ export default async function StandingsPage() {
             through ? `, through ${formatShortDate(through.date)}` : ""
           }. A win is 1, a half is ½, unfinished is 0.`}
         </p>
-        <p>Tiebreaker is head-to-head. Tied teams share a rank, and the row says so.</p>
+        <p>Tiebreaker is head-to-head. Tied teams share a rank.</p>
       </PageHeader>
       <p className="mb-4 text-xs text-muted">Tap a column to sort.</p>
       <div className="space-y-6">

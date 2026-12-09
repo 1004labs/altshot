@@ -14,7 +14,7 @@ export function PageHeader({
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">
         {eyebrow}
       </p>
-      <h1 className="mt-1 font-display text-[2.55rem] leading-[0.95] text-cream">
+      <h1 className="mt-1 break-words font-display text-[2.55rem] leading-[0.95] text-cream">
         {title}
       </h1>
       {children ? (

@@ -4,6 +4,8 @@ import { selectFeaturedWeek } from "../src/lib/data/calendar";
 import { computeSkinTally } from "../src/lib/data/compute-skins";
 import { computeStandings } from "../src/lib/data/compute-standings";
 import { marginOf } from "../src/lib/data/margin";
+import { publicText } from "../src/lib/data/public-text";
+import { scoreMark } from "../src/lib/data/score-mark";
 import type { Flight, Match, Skin, Team, Week } from "../src/lib/data/types";
 
 const flight: Flight = { id: "f1", seasonId: "s", name: "Flight 1", sortOrder: 1 };
@@ -113,8 +115,39 @@ const tally = computeSkinTally(
   [skin(10, a, "won"), skin(11, a, "won"), skin(12, null, "tied"), skin(13, b, "won")],
 );
 assert.equal(tally.find((row) => row.teamName === "Team A")?.skins, 2);
+assert.equal(tally.find((row) => row.teamName === "Team A")?.pending, 0);
 assert.equal(tally.find((row) => row.teamName === "Team B")?.skins, 1);
 assert.equal(tally.some((row) => row.teamName === "Team X"), false);
+
+const stAndrews = week(1, "2026-11-04");
+stAndrews.parCourse = "St. Andrews Old Course";
+const pendingSkin: Skin = {
+  ...skin(10, a, "won"),
+  course: "St. Andrews Old Course",
+  courseType: "par",
+  skinAwarded: 1,
+};
+const beforeYearEnd = computeSkinTally([a], [pendingSkin], {
+  weeks: [stAndrews],
+  today: "2026-12-09",
+});
+assert.equal(beforeYearEnd[0]?.skins, 0, "St Andrews week 1 is not a win yet");
+assert.equal(beforeYearEnd[0]?.pending, 1);
+const afterYearEnd = computeSkinTally([a], [pendingSkin], {
+  weeks: [stAndrews],
+  today: "2027-01-01",
+});
+assert.equal(afterYearEnd[0]?.skins, 1, "after the year, the skin counts");
+assert.equal(afterYearEnd[0]?.pending, 0);
+
+assert.equal(scoreMark(3, 4), "birdie");
+assert.equal(scoreMark(2, 4), "eagle");
+assert.equal(scoreMark(4, 4), "par");
+assert.equal(scoreMark(5, 4), "bogey");
+assert.equal(scoreMark(6, 4), "double");
+assert.equal(scoreMark(3, null), "plain");
+assert.equal(publicText("Rainey"), "RC");
+assert.equal(publicText("Ask Rainey at the shop"), "Ask RC at the shop");
 
 assert.equal(selectFeaturedWeek(weeks, "2026-01-07").weekNumber, 1);
 assert.equal(selectFeaturedWeek(weeks, "2026-01-08").weekNumber, 2);

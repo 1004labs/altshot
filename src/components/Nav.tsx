@@ -10,7 +10,12 @@ export function Nav() {
 
   useEffect(() => {
     const current = ref.current?.querySelector<HTMLElement>("[aria-current='page']");
-    current?.scrollIntoView({ inline: "center", block: "nearest" });
+    const nav = current?.parentElement;
+    if (!current || !nav) return;
+    const navBox = nav.getBoundingClientRect();
+    const box = current.getBoundingClientRect();
+    const hidden = box.left < navBox.left - 1 || box.right > navBox.right + 1;
+    if (hidden) current.scrollIntoView({ inline: "nearest", block: "nearest" });
   }, [pathname]);
 
   return (

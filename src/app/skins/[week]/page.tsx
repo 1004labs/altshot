@@ -2,14 +2,20 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Cooking } from "@/components/Cooking";
 import { PageHeader } from "@/components/PageHeader";
+import { SkinCount } from "@/components/SkinCount";
 import { SkinsTable } from "@/components/SkinsTable";
+import { TeamLink } from "@/components/TeamLink";
 import { WeekSwitcher } from "@/components/WeekSwitcher";
 import { data, isLeagueConnected } from "@/lib/data";
 import { NotConnected } from "@/components/NotConnected";
 import { weekStaticParams } from "@/lib/week-params";
 import { findWeekBySlug } from "@/lib/data/calendar";
+import { courseByName } from "@/lib/data/course-stats";
 import { formatWeekSpan } from "@/lib/data/format";
+import { skinCountsAsWon } from "@/lib/data/skin-status";
+import { teamPath } from "@/lib/data/slug";
 import type { Skin, Team, Week } from "@/lib/data/types";
+import { getLeagueToday } from "@/lib/today";
 
 export async function generateStaticParams() {
   return weekStaticParams();
@@ -24,7 +30,7 @@ export async function generateMetadata({
   return { title: week === "playoffs" ? "Playoff skins" : `Week ${week} skins` };
 }
 
-function sweepLine(skins: Skin[], teams: Team[], weeks: Week[]): string | null {
+function sweepLine(skins: Skin[], teams: Team[], weeks: Week[], today: string): string | null {
   const byWeek = new Map<string, Skin[]>();
   for (const skin of skins) {
     const list = byWeek.get(skin.weekId) ?? [];
@@ -32,6 +38,7 @@ function sweepLine(skins: Skin[], teams: Team[], weeks: Week[]): string | null {
     byWeek.set(skin.weekId, list);
   }
   for (const [weekId, rows] of byWeek) {
+    const week = weeks.find((item) => item.id === weekId);
     const groups = new Map<string, Skin[]>();
     for (const skin of rows) {
       const key = skin.courseType;
@@ -40,11 +47,10 @@ function sweepLine(skins: Skin[], teams: Team[], weeks: Week[]): string | null {
       groups.set(key, list);
     }
     for (const group of groups.values()) {
-      const won = group.filter((skin) => skin.status === "won" && skin.winnerTeamId);
+      const won = group.filter((skin) => skinCountsAsWon(skin, week, today));
       const winners = new Set(won.map((skin) => skin.winnerTeamId));
       if (won.length === group.length && won.length > 1 && winners.size === 1) {
         const team = teams.find((item) => item.id === won[0]?.winnerTeamId);
-        const week = weeks.find((item) => item.id === weekId);
         if (!team || !week?.weekNumber) continue;
         return `${team.name} swept all ${won.length} on ${group[0]?.course} in week ${week.weekNumber}. One real team on that course will do that.`;
       }
@@ -60,11 +66,13 @@ export default async function SkinsWeekPage({
 }) {
   if (!isLeagueConnected()) return <NotConnected />;
   const { week: slug } = await params;
-  const [weeks, teams, skins, tally] = await Promise.all([
+  const [weeks, teams, skins, tally, courses, today] = await Promise.all([
     data.getWeeks(),
     data.getTeams(),
     data.getSkins(),
     data.getSkinTally(),
+    data.getCourses(),
+    getLeagueToday(),
   ]);
   const week = findWeekBySlug(weeks, slug);
   if (!week) notFound();
@@ -72,7 +80,15 @@ export default async function SkinsWeekPage({
   const weekSkins = skins.filter((skin) => skin.weekId === week.id);
   const regular = weekSkins.filter((skin) => skin.courseType === "regular");
   const par = weekSkins.filter((skin) => skin.courseType === "par");
-  const sweep = sweepLine(skins, teams, weeks);
+  const sweep = sweepLine(skins, teams, weeks, today);
+  const parsFor = (rows: Skin[]) => {
+    const course = courseByName(courses, rows[0]?.course ?? "");
+    const pars = new Map<number, number>();
+    for (const hole of course?.holes ?? []) {
+      if (hole.par != null) pars.set(hole.hole, hole.par);
+    }
+    return pars;
+  };
   const title = week.kind === "playoff" ? "Playoffs" : `Week ${week.weekNumber}`;
 
   return (
@@ -90,8 +106,26 @@ export default async function SkinsWeekPage({
         <Cooking detail="The skins sheet isn’t up. The holes can wait." />
       ) : (
         <div className="space-y-4">
-          {regular.length > 0 ? <SkinsTable title="The field" skins={regular} teams={teams} /> : null}
-          {par.length > 0 ? <SkinsTable title="PAR course" skins={par} teams={teams} /> : null}
+          {regular.length > 0 ? (
+            <SkinsTable
+              title="The field"
+              skins={regular}
+              teams={teams}
+              pars={parsFor(regular)}
+              week={week}
+              today={today}
+            />
+          ) : null}
+          {par.length > 0 ? (
+            <SkinsTable
+              title="PAR course"
+              skins={par}
+              teams={teams}
+              pars={parsFor(par)}
+              week={week}
+              today={today}
+            />
+          ) : null}
         </div>
       )}
 
@@ -108,10 +142,17 @@ export default async function SkinsWeekPage({
               key={row.teamId}
               className="flex items-baseline justify-between gap-3 border-t border-line px-3 py-2 first:border-t-0"
             >
-              <span className={row.skins === 0 ? "text-muted" : "text-cream"}>{row.teamName}</span>
-              <span className={`tabular-nums ${row.skins === 0 ? "text-muted" : "font-semibold text-gold"}`}>
-                {row.skins}
-              </span>
+              <TeamLink
+                name={row.teamName}
+                id={row.teamId}
+                className={row.skins === 0 && row.pending === 0 ? "text-muted" : "text-cream"}
+              />
+              <SkinCount
+                won={row.skins}
+                pending={row.pending}
+                href={`${teamPath(row.teamName)}#skins`}
+                quiet={row.skins === 0 && row.pending === 0}
+              />
             </li>
           ))}
         </ol>

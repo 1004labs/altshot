@@ -1,7 +1,10 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { LeagueBundle } from "./bundle";
 import { marginOf } from "./margin";
+import { publicText, publicTextOrNull } from "./public-text";
 import type {
+  Course,
+  CourseHole,
   CourseType,
   Flight,
   League,
@@ -80,6 +83,31 @@ async function selectAll(
   }
 }
 
+/** PostgREST when the migration has not been applied yet. */
+function isMissingRelation(message: string): boolean {
+  const lower = message.toLowerCase();
+  return lower.includes("schema cache") || lower.includes("could not find the table");
+}
+
+/**
+ * Like selectAll, but a missing table is an empty read.
+ * Course facts are optional until 0002_courses.sql is applied by hand.
+ */
+async function selectOptional(
+  client: SupabaseClient,
+  table: string,
+  columns: string,
+  order: string,
+): Promise<Row[] | null> {
+  try {
+    return await selectAll(client, table, columns, undefined, order);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (isMissingRelation(message)) return null;
+    throw error;
+  }
+}
+
 const str = (value: unknown): string => (value == null ? "" : String(value));
 const strOrNull = (value: unknown): string | null => (value == null ? null : String(value));
 const num = (value: unknown): number => Number(value);
@@ -146,7 +174,7 @@ export async function fetchLeagueBundle(
       halved: num(leagueRow.points_halved),
       unfinished: num(leagueRow.points_unfinished),
     },
-    adminName: adminRow ? str(adminRow.name) : "",
+    adminName: adminRow ? publicText(str(adminRow.name)) : "",
     adminRole: str(leagueRow.admin_role),
   };
 
@@ -167,7 +195,11 @@ export async function fetchLeagueBundle(
     const teamId = str(row.team_id);
     teamOfPlayer.set(str(row.player_id), teamId);
     const list = rosterByTeam.get(teamId) ?? [];
-    list.push({ id: str(player.id), name: str(player.name), order: num(row.sort_order) });
+    list.push({
+      id: str(player.id),
+      name: publicText(str(player.name)),
+      order: num(row.sort_order),
+    });
     rosterByTeam.set(teamId, list);
   }
 
@@ -179,7 +211,7 @@ export async function fetchLeagueBundle(
     isGhost: row.is_ghost === true,
     excludeFromStandings: row.exclude_from_standings === true,
     excludeFromSkins: row.exclude_from_skins === true,
-    note: strOrNull(row.note),
+    note: publicTextOrNull(strOrNull(row.note)),
     players: (rosterByTeam.get(str(row.id)) ?? [])
       .sort((a, b) => a.order - b.order)
       .map(({ id, name }) => ({ id, name })),
@@ -188,7 +220,7 @@ export async function fetchLeagueBundle(
   const players: Player[] = playerRows.map((row) => ({
     id: str(row.id),
     leagueId,
-    name: str(row.name),
+    name: publicText(str(row.name)),
     ghinIndex: null,
     email: null,
     isAdmin: row.is_admin === true,
@@ -205,8 +237,8 @@ export async function fetchLeagueBundle(
     course: strOrNull(row.course),
     nine: str(row.nine) || "back",
     parCourse: str(row.par_course),
-    formatNote: strOrNull(row.format_note),
-    scheduleNote: strOrNull(row.schedule_note),
+    formatNote: publicTextOrNull(strOrNull(row.format_note)),
+    scheduleNote: publicTextOrNull(strOrNull(row.schedule_note)),
   }));
 
   const slots: Slot[] = slotRows
@@ -215,7 +247,7 @@ export async function fetchLeagueBundle(
       weekId: str(row.week_id),
       time: hhmm(row.tee_time),
       bay: strOrNull(row.bay),
-      note: strOrNull(row.note),
+      note: publicTextOrNull(strOrNull(row.note)),
     }))
     .sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
 
@@ -227,8 +259,8 @@ export async function fetchLeagueBundle(
     teamBId: strOrNull(row.team_b_id),
     isParMatch: row.is_par_match === true,
     isOpen: row.is_open === true,
-    resultText: strOrNull(row.result_text),
-    margin: marginOf(strOrNull(row.result_text)),
+    resultText: publicTextOrNull(strOrNull(row.result_text)),
+    margin: marginOf(publicTextOrNull(strOrNull(row.result_text))),
     winnerTeamId: strOrNull(row.winner_team_id),
     teamAPoints: num(row.team_a_points),
     teamBPoints: num(row.team_b_points),
@@ -236,7 +268,7 @@ export async function fetchLeagueBundle(
     teamAHandicap: numOrNull(row.team_a_handicap),
     teamBHandicap: numOrNull(row.team_b_handicap),
     handicapsOverridden: row.handicaps_overridden === true,
-    note: strOrNull(row.note),
+    note: publicTextOrNull(strOrNull(row.note)),
     sortOrder: num(row.sort_order),
   }));
 
@@ -255,5 +287,49 @@ export async function fetchLeagueBundle(
     }))
     .sort((a, b) => a.hole - b.hole);
 
-  return { league, season, flights, teams, players, weeks, slots, matches, skins };
+  const courses = await fetchCourses(client);
+
+  return { league, season, flights, teams, players, weeks, slots, matches, skins, courses };
+}
+
+async function fetchCourses(client: SupabaseClient): Promise<Course[]> {
+  const courseRows = await selectOptional(client, "courses", "*", "name");
+  if (courseRows == null) {
+    console.warn("courses table is not available; course facts are omitted.");
+    return [];
+  }
+  const holeRows = (await selectOptional(client, "course_holes", "*", "hole")) ?? [];
+  const holesByCourse = new Map<string, CourseHole[]>();
+  for (const row of holeRows) {
+    const courseId = str(row.course_id);
+    const list = holesByCourse.get(courseId) ?? [];
+    list.push({
+      hole: num(row.hole),
+      par: numOrNull(row.par),
+      yardage: numOrNull(row.yardage),
+      strokeIndex: numOrNull(row.stroke_index),
+    });
+    holesByCourse.set(courseId, list);
+  }
+
+  return courseRows.map((row) => ({
+    id: str(row.id),
+    name: str(row.name),
+    slug: str(row.slug),
+    officialName: strOrNull(row.official_name),
+    location: strOrNull(row.location),
+    teeName: strOrNull(row.tee_name),
+    ninePar: numOrNull(row.nine_par),
+    nineYardage: numOrNull(row.nine_yardage),
+    totalPar: numOrNull(row.total_par),
+    totalYardage: numOrNull(row.total_yardage),
+    courseRating: numOrNull(row.course_rating),
+    slope: numOrNull(row.slope),
+    ratingNote: strOrNull(row.rating_note),
+    trackmanName: strOrNull(row.trackman_name),
+    trackmanUrl: strOrNull(row.trackman_url),
+    sourceUrl: strOrNull(row.source_url),
+    sourceNote: strOrNull(row.source_note),
+    holes: (holesByCourse.get(str(row.id)) ?? []).sort((a, b) => a.hole - b.hole),
+  }));
 }

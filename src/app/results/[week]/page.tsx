@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Cooking } from "@/components/Cooking";
+import { CourseFacts } from "@/components/CourseFacts";
 import { MatchList } from "@/components/MatchList";
 import { PageHeader } from "@/components/PageHeader";
+import { TeamLink } from "@/components/TeamLink";
 import { WeekSwitcher } from "@/components/WeekSwitcher";
 import { data, isLeagueConnected } from "@/lib/data";
 import { NotConnected } from "@/components/NotConnected";
 import { weekStaticParams } from "@/lib/week-params";
 import { findWeekBySlug, weekHasCard } from "@/lib/data/calendar";
+import { courseByName } from "@/lib/data/course-stats";
 import { formatWeekSpan } from "@/lib/data/format";
 import { ghostDraw, hasExcludedSide, presentWeekMatches } from "@/lib/present";
 
@@ -33,11 +36,12 @@ export default async function ResultsWeekPage({
 }) {
   if (!isLeagueConnected()) return <NotConnected />;
   const { week: slug } = await params;
-  const [weeks, teams, matches, slots] = await Promise.all([
+  const [weeks, teams, matches, slots, courses] = await Promise.all([
     data.getWeeks(),
     data.getTeams(),
     data.getMatches(),
     data.getSlots(),
+    data.getCourses(),
   ]);
   const week = findWeekBySlug(weeks, slug);
   if (!week) notFound();
@@ -48,6 +52,7 @@ export default async function ResultsWeekPage({
     (match) => match.status === "completed" || match.status === "unfinished",
   );
   const drew = ghostDraw(card);
+  const drewTeam = drew ? teams.find((team) => team.name === drew) : undefined;
   const title = week.kind === "playoff" ? "Playoffs" : `Week ${week.weekNumber}`;
 
   return (
@@ -62,16 +67,32 @@ export default async function ResultsWeekPage({
       <WeekSwitcher weeks={weeks} active={slug} basePath="/results" />
 
       {week.kind === "regular" ? (
-        <div className="mb-5 rounded-xl border border-line bg-olive-deep px-4 py-3 text-sm leading-6">
-          <p>
-            <span className="text-muted">Field · </span>
-            {week.course ?? "Course still with the shop."}
-          </p>
-          <p>
-            <span className="text-gold">PAR · </span>
-            {week.parCourse}
-            {drew ? ` · ${drew} drew the ghost` : ""}
-          </p>
+        <div className="mb-5 space-y-3 rounded-xl border border-line bg-olive-deep px-4 py-3 text-sm leading-6">
+          <CourseFacts
+            label="Field"
+            name={week.course}
+            course={week.course ? courseByName(courses, week.course) : undefined}
+          />
+          <CourseFacts
+            label="PAR"
+            name={week.parCourse || null}
+            course={week.parCourse ? courseByName(courses, week.parCourse) : undefined}
+            trailing={
+              drewTeam ? (
+                <>
+                  <TeamLink
+                    name={drewTeam.name}
+                    id={drewTeam.id}
+                    ghost={drewTeam.isGhost}
+                    className="text-cream"
+                  />{" "}
+                  drew the ghost
+                </>
+              ) : drew ? (
+                `${drew} drew the ghost`
+              ) : null
+            }
+          />
         </div>
       ) : null}
 

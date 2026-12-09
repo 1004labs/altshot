@@ -5,6 +5,15 @@ export function formatWeekPoints(value: number): string {
   return rounded.toFixed(1);
 }
 
+export function formatNet(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+export function formatYards(value: number): string {
+  return new Intl.NumberFormat("en-US").format(value);
+}
+
 export function formatTotal(value: number): string {
   const rounded = Math.round(value * 10) / 10;
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);

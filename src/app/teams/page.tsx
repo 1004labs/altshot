@@ -2,7 +2,9 @@ import { GhostChip } from "@/components/GhostChip";
 import { PageHeader } from "@/components/PageHeader";
 import { data, isLeagueConnected } from "@/lib/data";
 import { NotConnected } from "@/components/NotConnected";
+import { teamPath } from "@/lib/data/slug";
 import type { Team } from "@/lib/data/types";
+import Link from "next/link";
 
 export const metadata = {
   title: "Teams",
@@ -46,22 +48,24 @@ export default async function TeamsPage() {
               <h2 className="font-display text-3xl leading-none text-cream">{flight.name}</h2>
               <ul className="mt-3 overflow-hidden rounded-xl border border-line bg-raised">
                 {roster.map((team) => (
-                  <li key={team.id} className="border-t border-line px-3 py-3 first:border-t-0">
-                    <p className="text-cream">
-                      <span className={team.isGhost ? "italic" : "font-medium"}>{team.name}</span>
-                      {team.isGhost ? <GhostChip /> : null}
-                    </p>
-                    {team.isGhost ? (
-                      <p className="mt-0.5 text-sm text-muted">
-                        Always on the card. Never on the tee. Out of the skins pot.
+                  <li key={team.id} className="border-t border-line first:border-t-0">
+                    <Link href={teamPath(team.name)} className="block px-3 py-3 hover:bg-olive-deep">
+                      <p className="text-cream">
+                        <span className={team.isGhost ? "italic" : "font-medium"}>{team.name}</span>
+                        {team.isGhost ? <GhostChip /> : null}
                       </p>
-                    ) : team.players.length > 0 ? (
-                      <p className="mt-0.5 text-sm text-muted">
-                        {team.players.map((player) => player.name).join(" · ")}
-                      </p>
-                    ) : (
-                      <p className="mt-0.5 text-sm text-muted">{team.note}</p>
-                    )}
+                      {team.isGhost ? (
+                        <p className="mt-0.5 text-sm text-muted">
+                          Always on the card. Never on the tee. Out of the skins pot.
+                        </p>
+                      ) : team.players.length > 0 ? (
+                        <p className="mt-0.5 text-sm text-muted">
+                          {team.players.map((player) => player.name).join(" · ")}
+                        </p>
+                      ) : (
+                        <p className="mt-0.5 text-sm text-muted">{team.note}</p>
+                      )}
+                    </Link>
                   </li>
                 ))}
               </ul>

@@ -1,7 +1,9 @@
+import { getLeagueToday } from "../today";
 import { computeSkinTally } from "./compute-skins";
 import { computeStandings } from "./compute-standings";
 import type { LeagueRepository } from "./repository";
 import type {
+  Course,
   Flight,
   League,
   Match,
@@ -24,6 +26,8 @@ export type LeagueBundle = {
   slots: Slot[];
   matches: Match[];
   skins: Skin[];
+  /** Empty when the courses table is missing or has no rows. */
+  courses: Course[];
 };
 
 /** Wraps a bundle loader in the repository the pages use. Standings are computed here. */
@@ -56,13 +60,20 @@ export function repositoryFromBundle(load: () => Promise<LeagueBundle>): LeagueR
     async getSkins() {
       return (await load()).skins;
     },
+    async getCourses() {
+      return (await load()).courses;
+    },
     async getStandings() {
       const bundle = await load();
       return computeStandings(bundle.flights, bundle.teams, bundle.weeks, bundle.matches);
     },
     async getSkinTally() {
       const bundle = await load();
-      return computeSkinTally(bundle.teams, bundle.skins);
+      const today = await getLeagueToday();
+      return computeSkinTally(bundle.teams, bundle.skins, {
+        weeks: bundle.weeks,
+        today,
+      });
     },
   };
 }

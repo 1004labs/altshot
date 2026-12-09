@@ -32,14 +32,6 @@ body {
   color: #23261c;
 }
 
-.nav-scroll {
-  scrollbar-width: none;
-}
-
-.nav-scroll::-webkit-scrollbar {
-  display: none;
-}
-
 :focus-visible {
   outline: 2px solid #d4a054;
   outline-offset: 3px;

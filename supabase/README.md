@@ -1,6 +1,6 @@
 # Supabase
 
-Apply `migrations/0001_init.sql` to a fresh project (`supabase db push`, or paste it into the SQL editor). It is one self-contained file: tables, row level security, public read-only policies.
+Apply `migrations/0001_init.sql`, then `migrations/0002_courses.sql`, to a fresh project (`supabase db push`, or paste each file into the SQL editor). `0001` is the league schema. `0002` adds course facts (location, yardage, par, rating) and is safe to skip until you are ready: the site omits those facts instead of crashing. Both files are public. `0002` includes the scorecard numbers, which are copied from public course pages and cited on each row.
 
 It is schema only. League data (players, teams, results) is **not** in this repository. Load it separately, after the migration, with the private seed script.
 

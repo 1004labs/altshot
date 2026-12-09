@@ -11,7 +11,7 @@ const LINKS = [
 
 export function NavLinks({ pathname }: { pathname: string | null }) {
   return (
-    <nav aria-label="League" className="nav-scroll -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+    <nav aria-label="League" className="flex flex-wrap gap-2">
       {LINKS.map((link) => {
         const active =
           pathname != null &&

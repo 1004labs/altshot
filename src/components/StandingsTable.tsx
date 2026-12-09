@@ -4,6 +4,7 @@ import { useState } from "react";
 import { formatTotal, formatWeekPoints } from "@/lib/data/format";
 import type { StandingRow, StandingWeek } from "@/lib/data/types";
 import { GhostChip } from "./GhostChip";
+import { TeamLink } from "./TeamLink";
 
 type SortKey = "rank" | "team" | "total" | `w${number}`;
 
@@ -61,7 +62,7 @@ export function StandingsTable({
   }
 
   return (
-    <div className="overflow-x-auto">
+    <div className="max-w-full overflow-x-auto">
       <table className="w-full min-w-[22rem] border-separate border-spacing-0 text-left text-sm">
         <caption className="sr-only">
           {flightName} standings. Ties share a rank. Tiebreaker is head-to-head, display only.
@@ -106,9 +107,8 @@ export function StandingsTable({
                 className="sticky left-0 z-10 max-w-[11.5rem] border-t border-line bg-raised py-2.5 pl-3 pr-2 text-left font-medium"
               >
                 <span className="mr-2 tabular-nums text-gold">{row.rank}</span>
-                <span className={row.isGhost ? "italic" : undefined}>{row.teamName}</span>
+                <TeamLink name={row.teamName} id={row.teamId} ghost={row.isGhost} />
                 {row.isGhost ? <GhostChip /> : null}
-                {row.tied ? <span className="ml-1 text-[11px] font-normal normal-case tracking-normal text-muted">tied</span> : null}
               </th>
               {row.weeklyPoints.map((points, index) => (
                 <td
