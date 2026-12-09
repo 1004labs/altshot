@@ -19,7 +19,7 @@ import { selectFeaturedWeek } from "../src/lib/data/calendar";
 import { computeSkinTally } from "../src/lib/data/compute-skins";
 import { computeStandings } from "../src/lib/data/compute-standings";
 import { fetchLeagueBundle, hasSupabaseEnv } from "../src/lib/data/fetch-bundle";
-import { skinCountsAsWon, isYearEndPendingSkin } from "../src/lib/data/skin-status";
+import { skinCountsAsWon, isSeasonPendingSkin, seasonEndDate } from "../src/lib/data/skin-status";
 import { leagueToday } from "../src/lib/league-date";
 import { parseCsv } from "./lib/csv";
 import { loadBundleFromDir } from "./lib/csv-bundle";
@@ -88,6 +88,7 @@ async function main() {
     );
   }
   const today = leagueToday();
+  const seasonEnd = seasonEndDate(bundle.weeks);
   const tally = computeSkinTally(bundle.teams, bundle.skins, { weeks: bundle.weeks, today });
   let wonAwarded = 0;
   let pendingAwarded = 0;
@@ -95,8 +96,8 @@ async function main() {
     const team = bundle.teams.find((item) => item.id === skin.winnerTeamId);
     if (!team || team.excludeFromSkins || skin.skinAwarded <= 0 || skin.status !== "won") continue;
     const week = bundle.weeks.find((item) => item.id === skin.weekId);
-    if (isYearEndPendingSkin(skin, week, today)) pendingAwarded += skin.skinAwarded;
-    else if (skinCountsAsWon(skin, week, today)) wonAwarded += skin.skinAwarded;
+    if (isSeasonPendingSkin(skin, week, today, seasonEnd)) pendingAwarded += skin.skinAwarded;
+    else if (skinCountsAsWon(skin, week, today, seasonEnd)) wonAwarded += skin.skinAwarded;
   }
   assert.equal(
     tally.reduce((sum, row) => sum + row.skins, 0),

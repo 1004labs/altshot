@@ -8,4 +8,4 @@
 
 Optional `ALTSHOT_CHECK_FILE` (or `expectations.json` inside the data dir) pins league-specific expectations. Keys: `teamTotals`, `teamWeekly`, `presentOnBoard`, `absentFromStandings`, `skinTotals`, `absentFromSkins`, `featuredWeek` (date → week number or `"playoff"`), `cards` (week → `{matches, open, par}`), `referenceStandingsCsv` (path relative to the file; columns `flight, rank, team, wk1.., season_computed`).
 
-`skinTotals` counts skins that are won. Week 1 holes against St Andrews stay pending through December 31 of that year, so they are not in `skinTotals` until the next calendar year. `ALTSHOT_TODAY` pins that date the same way the site does.
+`skinTotals` counts skins that are won. Week 1 holes against St Andrews stay pending through the end of the season, the last week’s `ends_on`, so they are not in `skinTotals` until the day after that date. `ALTSHOT_TODAY` pins “today” the same way the site does.
