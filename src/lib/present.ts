@@ -14,7 +14,7 @@ export type PresentedMatch = {
   slotId: string | null;
   time: string | null;
   bay: string | null;
-  /** Short flight mark, such as F1. Null for an open bay. */
+  /** "Flight 1" or "Flight 2". Null for an open bay. */
   flightTag: string | null;
   flightName: string | null;
   sideA: Side | null;
@@ -30,7 +30,14 @@ export type PresentedMatch = {
 
 export function flightMark(name: string): string {
   const number = name.match(/(\d+)\s*$/);
-  return number ? `F${number[1]}` : name;
+  return number ? `Flight ${number[1]}` : name;
+}
+
+/** Card fill and border. Flight 1 leans warm, Flight 2 leans green, both still olive. */
+export function flightSurface(tag: string | null, isPar: boolean): string {
+  if (tag === "Flight 1") return isPar ? "border-gold/70 bg-[#4a4032]" : "border-[#7a6848] bg-[#4a4032]";
+  if (tag === "Flight 2") return isPar ? "border-gold/70 bg-[#323c36]" : "border-[#5a6b5e] bg-[#323c36]";
+  return isPar ? "border-gold/70 bg-olive-deep" : "border-line bg-raised";
 }
 
 export function presentWeekMatches(

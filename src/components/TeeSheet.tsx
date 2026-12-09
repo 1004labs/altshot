@@ -17,7 +17,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { requestTimeChange } from "@/app/actions/request-move";
 import { formatTeeTime } from "@/lib/data/format";
 import type { PendingMove } from "@/lib/data/types";
-import type { PresentedMatch } from "@/lib/present";
+import { flightSurface, type PresentedMatch } from "@/lib/present";
 import type { BayCard, TeeGroup } from "@/lib/tee-sheet";
 import { GhostChip } from "./GhostChip";
 import { TeamLink } from "./TeamLink";
@@ -49,11 +49,8 @@ function destination(sheet: TeeGroup[], slotId: string): string {
 function FlightTag({ match }: { match: PresentedMatch }) {
   if (!match.flightTag) return null;
   return (
-    <p
-      className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold"
-      aria-label={match.flightName ?? match.flightTag ?? undefined}
-    >
-      <span aria-hidden="true">{match.flightTag}</span>
+    <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">
+      {match.flightTag}
     </p>
   );
 }
@@ -147,9 +144,10 @@ function DraggableCard({
       role="group"
       aria-roledescription="draggable match"
       aria-label={`Drag ${matchLabel(match)} to another bay`}
-      className={`cursor-grab touch-pan-y rounded-xl border px-3 py-3 active:cursor-grabbing ${
-        match.isParMatch ? "border-gold/70 bg-olive-deep" : "border-line bg-raised"
-      } ${selected ? "ring-2 ring-gold" : ""} ${isDragging ? "opacity-40" : ""}`}
+      className={`cursor-grab touch-pan-y rounded-xl border px-3 py-3 active:cursor-grabbing ${flightSurface(
+        match.flightTag,
+        match.isParMatch,
+      )} ${selected ? "ring-2 ring-gold" : ""} ${isDragging ? "opacity-40" : ""}`}
       onClick={() => onSelect(match)}
     >
       {selected ? <p className="mb-2 text-[11px] text-gold">Tap a bay</p> : null}
@@ -456,7 +454,7 @@ export function TeeSheet({
         </div>
         <DragOverlay>
           {dragging ? (
-            <div className="rounded-xl border border-gold bg-raised px-3 py-3 shadow-lg">
+            <div className={`rounded-xl border px-3 py-3 shadow-lg ${flightSurface(dragging.flightTag, dragging.isParMatch)}`}>
               <CardBody match={dragging} />
             </div>
           ) : null}
@@ -469,7 +467,7 @@ export function TeeSheet({
           </h2>
           <ul className="space-y-2">
             {loose.map((match) => (
-              <li key={match.id} className="rounded-xl border border-line bg-raised px-3 py-3">
+              <li key={match.id} className={`rounded-xl border px-3 py-3 ${flightSurface(match.flightTag, match.isParMatch)}`}>
                 <CardBody match={match} />
               </li>
             ))}

@@ -1,5 +1,5 @@
 import { formatTeeTime } from "@/lib/data/format";
-import type { PresentedMatch, Side } from "@/lib/present";
+import { flightSurface, type PresentedMatch, type Side } from "@/lib/present";
 import { GhostChip } from "./GhostChip";
 import { TeamLink } from "./TeamLink";
 
@@ -34,16 +34,11 @@ function ResultRow({ match }: { match: PresentedMatch }) {
 
   return (
     <div
-      className={`rounded-xl border px-3 py-3 ${
-        match.isParMatch ? "border-gold/70 bg-olive-deep" : "border-line bg-raised"
-      }`}
+      className={`rounded-xl border px-3 py-3 ${flightSurface(match.flightTag, match.isParMatch)}`}
     >
       {match.flightTag ? (
-        <p
-          className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold"
-          aria-label={match.flightName ?? match.flightTag ?? undefined}
-        >
-          <span aria-hidden="true">{match.flightTag}</span>
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">
+          {match.flightTag}
         </p>
       ) : null}
       {match.isParMatch ? (
