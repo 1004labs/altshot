@@ -11,7 +11,7 @@ import { TeamLink } from "@/components/TeamLink";
 import { data, isLeagueConnected } from "@/lib/data";
 import { courseByName, parOn } from "@/lib/data/course-stats";
 import { formatShortDate, formatWeekPoints } from "@/lib/data/format";
-import { skinHolderId, skinResult } from "@/lib/data/skin-status";
+import { seasonEndDate, skinHolderId, skinResult } from "@/lib/data/skin-status";
 import { coursePath, slugify } from "@/lib/data/slug";
 import { summarizeTeam } from "@/lib/data/team-summary";
 import type { Match, Team, Week } from "@/lib/data/types";
@@ -79,8 +79,9 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
     .filter((row): row is { skin: (typeof skins)[number]; week: Week } => row.week != null)
     .sort((a, b) => a.week.date.localeCompare(b.week.date) || a.skin.hole - b.skin.hole);
 
-  const won = held.filter((row) => skinResult(row.skin, row.week, today) === "won").length;
-  const pending = held.filter((row) => skinResult(row.skin, row.week, today) === "pending").length;
+  const seasonEnd = seasonEndDate(weeks);
+  const won = held.filter((row) => skinResult(row.skin, row.week, today, seasonEnd) === "won").length;
+  const pending = held.filter((row) => skinResult(row.skin, row.week, today, seasonEnd) === "pending").length;
 
   return (
     <main id="content">
@@ -206,12 +207,12 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
           <>
             <p className="mt-2 text-sm leading-6 text-muted">
               Every hole where this team holds the low net.
-              {pending > 0 ? " Pending skins against St Andrews aren’t won until the end of the year." : ""}
+              {pending > 0 ? " Pending skins against St Andrews aren’t won until the end of the season." : ""}
             </p>
             <ol className="mt-3 overflow-hidden rounded-xl border border-line bg-raised">
               {held.map(({ skin, week }) => {
                 const par = parOn(courseByName(courses, skin.course), skin.hole);
-                const result = skinResult(skin, week, today);
+                const result = skinResult(skin, week, today, seasonEnd);
                 return (
                   <li key={skin.id} className="border-t border-line px-3 py-3 first:border-t-0">
                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold">

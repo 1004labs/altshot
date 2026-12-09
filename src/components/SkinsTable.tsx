@@ -19,6 +19,7 @@ export function SkinsTable({
   pars,
   week,
   today,
+  seasonEnd,
 }: {
   title: string;
   skins: Skin[];
@@ -26,10 +27,11 @@ export function SkinsTable({
   pars: ReadonlyMap<number, number>;
   week: Week;
   today: string;
+  seasonEnd: string | null;
 }) {
   const rows = [...skins].sort((a, b) => a.hole - b.hole);
   const course = rows[0]?.course;
-  const awarded = rows.filter((skin) => skinResult(skin, week, today) === "won").length;
+  const awarded = rows.filter((skin) => skinResult(skin, week, today, seasonEnd) === "won").length;
   const teamById = new Map(teams.map((team) => [team.id, team]));
 
   return (
@@ -85,7 +87,7 @@ export function SkinsTable({
         </thead>
         <tbody>
           {rows.map((skin) => {
-            const result = skinResult(skin, week, today);
+            const result = skinResult(skin, week, today, seasonEnd);
             const holderId = skinHolderId(skin);
             const holder = holderId ? teamById.get(holderId) : undefined;
             const par = pars.get(skin.hole) ?? null;

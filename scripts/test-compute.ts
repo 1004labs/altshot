@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { selectFeaturedWeek, weekPhase } from "../src/lib/data/calendar";
 import { formatWeekSpan } from "../src/lib/data/format";
 import { computeSkinTally } from "../src/lib/data/compute-skins";
+import { seasonEndDate } from "../src/lib/data/skin-status";
 import { computeStandings } from "../src/lib/data/compute-standings";
 import { marginOf } from "../src/lib/data/margin";
 import { publicText } from "../src/lib/data/public-text";
@@ -128,18 +129,38 @@ const pendingSkin: Skin = {
   courseType: "par",
   skinAwarded: 1,
 };
-const beforeYearEnd = computeSkinTally([a], [pendingSkin], {
-  weeks: [stAndrews],
+const playoffEnd = week(8, "2027-01-13");
+playoffEnd.kind = "playoff";
+playoffEnd.weekNumber = null;
+playoffEnd.endDate = "2027-01-14";
+playoffEnd.id = "playoff";
+const seasonWeeks = [stAndrews, playoffEnd];
+assert.equal(seasonEndDate(seasonWeeks), "2027-01-14", "season ends on the last week's ends_on");
+assert.equal(seasonEndDate([stAndrews]), "2026-11-04", "a blank ends_on falls back to the week date");
+assert.equal(seasonEndDate([]), null);
+const beforeSeasonEnd = computeSkinTally([a], [pendingSkin], {
+  weeks: seasonWeeks,
   today: "2026-12-09",
 });
-assert.equal(beforeYearEnd[0]?.skins, 0, "St Andrews week 1 is not a win yet");
-assert.equal(beforeYearEnd[0]?.pending, 1);
-const afterYearEnd = computeSkinTally([a], [pendingSkin], {
-  weeks: [stAndrews],
+assert.equal(beforeSeasonEnd[0]?.skins, 0, "St Andrews week 1 is not a win yet");
+assert.equal(beforeSeasonEnd[0]?.pending, 1);
+const afterCalendarYear = computeSkinTally([a], [pendingSkin], {
+  weeks: seasonWeeks,
   today: "2027-01-01",
 });
-assert.equal(afterYearEnd[0]?.skins, 1, "after the year, the skin counts");
-assert.equal(afterYearEnd[0]?.pending, 0);
+assert.equal(afterCalendarYear[0]?.skins, 0, "Dec 31 does not award the skin");
+assert.equal(afterCalendarYear[0]?.pending, 1);
+const lastDay = computeSkinTally([a], [pendingSkin], {
+  weeks: seasonWeeks,
+  today: "2027-01-14",
+});
+assert.equal(lastDay[0]?.pending, 1, "pending through the last day of the season");
+const afterSeason = computeSkinTally([a], [pendingSkin], {
+  weeks: seasonWeeks,
+  today: "2027-01-15",
+});
+assert.equal(afterSeason[0]?.skins, 1, "the day after the season, the skin counts");
+assert.equal(afterSeason[0]?.pending, 0);
 
 assert.equal(scoreMark(3, 4), "birdie");
 assert.equal(scoreMark(2, 4), "eagle");

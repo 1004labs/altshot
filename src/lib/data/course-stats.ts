@@ -1,4 +1,4 @@
-import { skinCountsAsWon, skinHolderId, skinResult } from "./skin-status";
+import { seasonEndDate, skinCountsAsWon, skinHolderId, skinResult } from "./skin-status";
 import type { Course, Skin, Week } from "./types";
 import type { SkinResult } from "./skin-status";
 
@@ -48,6 +48,7 @@ export function statsForCourse(
   today: string,
 ): CourseWeekStat[] {
   const parsKnown = (course?.holes.some((hole) => hole.par != null) ?? false);
+  const seasonEnd = seasonEndDate(weeks);
   const relevant = weeks.filter(
     (week) =>
       week.course === courseName ||
@@ -66,7 +67,7 @@ export function statsForCourse(
         par: parOn(course, skin.hole),
         net: skin.lowestNet,
         holderId: skinHolderId(skin),
-        result: skinResult(skin, week, today),
+        result: skinResult(skin, week, today, seasonEnd),
       }));
       const posted = holes.filter((hole) => hole.net != null);
       const nets = posted.map((hole) => hole.net as number);
@@ -89,7 +90,7 @@ export function statsForCourse(
           : null,
         lowNet,
         lowHoles: lowNet == null ? [] : posted.filter((hole) => hole.net === lowNet).map((hole) => hole.hole),
-        skinsWon: rows.filter((skin) => skinCountsAsWon(skin, week, today)).length,
+        skinsWon: rows.filter((skin) => skinCountsAsWon(skin, week, today, seasonEnd)).length,
         holesPending: holes.filter((hole) => hole.result === "pending").length,
         underPar,
         holes,

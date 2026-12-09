@@ -12,7 +12,7 @@ import { weekStaticParams } from "@/lib/week-params";
 import { findWeekBySlug } from "@/lib/data/calendar";
 import { courseByName } from "@/lib/data/course-stats";
 import { formatWeekSpan } from "@/lib/data/format";
-import { skinCountsAsWon } from "@/lib/data/skin-status";
+import { seasonEndDate, skinCountsAsWon } from "@/lib/data/skin-status";
 import { teamPath } from "@/lib/data/slug";
 import type { Skin, Team, Week } from "@/lib/data/types";
 import { getLeagueToday } from "@/lib/today";
@@ -30,7 +30,13 @@ export async function generateMetadata({
   return { title: week === "playoffs" ? "Playoff skins" : `Week ${week} skins` };
 }
 
-function sweepLine(skins: Skin[], teams: Team[], weeks: Week[], today: string): string | null {
+function sweepLine(
+  skins: Skin[],
+  teams: Team[],
+  weeks: Week[],
+  today: string,
+  seasonEnd: string | null,
+): string | null {
   const byWeek = new Map<string, Skin[]>();
   for (const skin of skins) {
     const list = byWeek.get(skin.weekId) ?? [];
@@ -47,7 +53,7 @@ function sweepLine(skins: Skin[], teams: Team[], weeks: Week[], today: string): 
       groups.set(key, list);
     }
     for (const group of groups.values()) {
-      const won = group.filter((skin) => skinCountsAsWon(skin, week, today));
+      const won = group.filter((skin) => skinCountsAsWon(skin, week, today, seasonEnd));
       const winners = new Set(won.map((skin) => skin.winnerTeamId));
       if (won.length === group.length && won.length > 1 && winners.size === 1) {
         const team = teams.find((item) => item.id === won[0]?.winnerTeamId);
@@ -80,7 +86,8 @@ export default async function SkinsWeekPage({
   const weekSkins = skins.filter((skin) => skin.weekId === week.id);
   const regular = weekSkins.filter((skin) => skin.courseType === "regular");
   const par = weekSkins.filter((skin) => skin.courseType === "par");
-  const sweep = sweepLine(skins, teams, weeks, today);
+  const seasonEnd = seasonEndDate(weeks);
+  const sweep = sweepLine(skins, teams, weeks, today, seasonEnd);
   const parsFor = (rows: Skin[]) => {
     const course = courseByName(courses, rows[0]?.course ?? "");
     const pars = new Map<number, number>();
@@ -114,6 +121,7 @@ export default async function SkinsWeekPage({
               pars={parsFor(regular)}
               week={week}
               today={today}
+              seasonEnd={seasonEnd}
             />
           ) : null}
           {par.length > 0 ? (
@@ -124,6 +132,7 @@ export default async function SkinsWeekPage({
               pars={parsFor(par)}
               week={week}
               today={today}
+              seasonEnd={seasonEnd}
             />
           ) : null}
         </div>

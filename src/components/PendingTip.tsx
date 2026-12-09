@@ -9,8 +9,8 @@ export function PendingTip({ count }: { count: number }) {
   const open = hover || pinned;
   const text =
     count === 1
-      ? "1 skin on St Andrews is pending until the end of the year. Nobody wins a skin against St Andrews until then."
-      : `${count} skins on St Andrews are pending until the end of the year. Nobody wins a skin against St Andrews until then.`;
+      ? "1 skin on St Andrews is pending until the end of the season. Nobody wins a skin against St Andrews until then."
+      : `${count} skins on St Andrews are pending until the end of the season. Nobody wins a skin against St Andrews until then.`;
 
   useEffect(() => {
     if (!pinned) return;

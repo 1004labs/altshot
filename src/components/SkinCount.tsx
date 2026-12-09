@@ -15,7 +15,7 @@ export function SkinCount({
   const text = pending > 0 ? `${won} + ${pending}` : String(won);
   const title =
     pending > 0
-      ? `${won} won, plus ${pending} pending on St Andrews until the end of the year`
+      ? `${won} won, plus ${pending} pending on St Andrews until the end of the season`
       : undefined;
   const muted = quiet && won === 0 && pending === 0;
   return (
