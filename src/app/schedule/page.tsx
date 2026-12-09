@@ -28,7 +28,7 @@ export default async function SchedulePage() {
     <main id="content">
       <PageHeader eyebrow="Schedule" title="The season">
         <p>{`${league.name}. ${league.format}. ${league.nineLabel}.`}</p>
-        <p>Wednesdays on the card: Nov 4 through Jan 6, then playoffs Jan 13–14.</p>
+        <p>Wednesdays on the card: Nov 4 through Jan 6, then playoffs Jan 13.</p>
       </PageHeader>
 
       <ol className="space-y-3">

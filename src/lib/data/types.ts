@@ -147,6 +147,16 @@ export type FlightStandings = {
   rows: StandingRow[];
 };
 
+/** A pending move request. The full requester name is not in this type. */
+export type PendingMove = {
+  id: string;
+  matchId: string;
+  fromSlotId: string | null;
+  toSlotId: string | null;
+  createdAt: string;
+  requesterLabel: string | null;
+};
+
 export type SkinTallyRow = {
   teamId: string;
   teamName: string;

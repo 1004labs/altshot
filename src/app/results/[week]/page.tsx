@@ -36,17 +36,18 @@ export default async function ResultsWeekPage({
 }) {
   if (!isLeagueConnected()) return <NotConnected />;
   const { week: slug } = await params;
-  const [weeks, teams, matches, slots, courses] = await Promise.all([
+  const [weeks, teams, matches, slots, courses, flights] = await Promise.all([
     data.getWeeks(),
     data.getTeams(),
     data.getMatches(),
     data.getSlots(),
     data.getCourses(),
+    data.getFlights(),
   ]);
   const week = findWeekBySlug(weeks, slug);
   if (!week) notFound();
 
-  const card = presentWeekMatches(matches, teams, slots, week.id);
+  const card = presentWeekMatches(matches, teams, slots, week.id, flights);
   const posted = weekHasCard(matches, week.id);
   const scored = card.some(
     (match) => match.status === "completed" || match.status === "unfinished",

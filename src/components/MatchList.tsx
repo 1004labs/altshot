@@ -38,6 +38,14 @@ function ResultRow({ match }: { match: PresentedMatch }) {
         match.isParMatch ? "border-gold/70 bg-olive-deep" : "border-line bg-raised"
       }`}
     >
+      {match.flightTag ? (
+        <p
+          className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold"
+          aria-label={match.flightName ?? match.flightTag ?? undefined}
+        >
+          <span aria-hidden="true">{match.flightTag}</span>
+        </p>
+      ) : null}
       {match.isParMatch ? (
         <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
           PAR match

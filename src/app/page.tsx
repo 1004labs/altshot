@@ -4,12 +4,15 @@ import { CourseFacts } from "@/components/CourseFacts";
 import { MatchList } from "@/components/MatchList";
 import { PageHeader } from "@/components/PageHeader";
 import { TeamLink } from "@/components/TeamLink";
+import { TeeSheet } from "@/components/TeeSheet";
 import { data, isLeagueConnected } from "@/lib/data";
 import { NotConnected } from "@/components/NotConnected";
+import { loadPendingMoves } from "@/lib/data/pending-moves";
 import { selectFeaturedWeek, weekHasCard, weekPhase } from "@/lib/data/calendar";
 import { courseByName } from "@/lib/data/course-stats";
 import { formatMonthDay, formatShortDate, formatTotal, formatWeekday, formatWeekSpan } from "@/lib/data/format";
-import { ghostDraw, matchFlightId, presentWeekMatches } from "@/lib/present";
+import { ghostDraw, presentWeekMatches } from "@/lib/present";
+import { buildTeeSheet } from "@/lib/tee-sheet";
 import { getLeagueToday } from "@/lib/today";
 
 export const metadata = {
@@ -32,7 +35,11 @@ export default async function HomePage() {
 
   const featured = selectFeaturedWeek(weeks, today);
   const phase = weekPhase(featured, today);
-  const card = presentWeekMatches(matches, teams, slots, featured.id);
+  const card = presentWeekMatches(matches, teams, slots, featured.id, flights);
+  const sheet = buildTeeSheet(slots, card, featured.id);
+  const placed = new Set(sheet.flatMap((group) => group.bays.map((bay) => bay.match?.id)));
+  const loose = card.filter((match) => !placed.has(match.id));
+  const moves = await loadPendingMoves();
   const posted = weekHasCard(matches, featured.id);
   const drew = ghostDraw(card);
   const drewTeam = drew ? teams.find((team) => team.name === drew) : undefined;
@@ -81,44 +88,15 @@ export default async function HomePage() {
               ) : null
             }
           />
-          <p className="text-muted">Same card for both flights.</p>
         </div>
       ) : null}
 
       {posted ? (
-        <div className="space-y-6">
-          {card.some((match) => match.time) ? (
-            <p className="text-sm text-muted">Two bays a tee time. Nobody said which screen is which.</p>
-          ) : null}
-          {flights.map((flight) => {
-            const group = card.filter((match) => matchFlightId(match) === flight.id);
-            if (group.length === 0) return null;
-            return (
-              <section key={flight.id}>
-                <h2 className="mb-2 font-display text-3xl leading-none text-cream">{flight.name}</h2>
-                <MatchList matches={group} />
-              </section>
-            );
-          })}
-          {card.some((match) => match.isOpen) ? (
-            <section>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-                Open bay
-              </h2>
-              <MatchList matches={card.filter((match) => match.isOpen)} />
-            </section>
-          ) : null}
-          {card.some((match) => !match.isOpen && matchFlightId(match) == null) ? (
-            <section>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-                Also on the card
-              </h2>
-              <MatchList
-                matches={card.filter((match) => !match.isOpen && matchFlightId(match) == null)}
-              />
-            </section>
-          ) : null}
-        </div>
+        sheet.length > 0 ? (
+          <TeeSheet sheet={sheet} loose={loose} moves={moves} />
+        ) : (
+          <MatchList matches={card} />
+        )
       ) : (
         <Cooking
           detail={

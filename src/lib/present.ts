@@ -1,4 +1,4 @@
-import type { Match, MatchStatus, Slot, Team } from "./data/types";
+import type { Flight, Match, MatchStatus, Slot, Team } from "./data/types";
 
 export type Side = {
   /** Set when this side is a team we can open. */
@@ -11,8 +11,12 @@ export type Side = {
 
 export type PresentedMatch = {
   id: string;
+  slotId: string | null;
   time: string | null;
   bay: string | null;
+  /** Short flight mark, such as F1. Null for an open bay. */
+  flightTag: string | null;
+  flightName: string | null;
   sideA: Side | null;
   sideB: Side | null;
   isParMatch: boolean;
@@ -24,11 +28,17 @@ export type PresentedMatch = {
   sortOrder: number;
 };
 
+export function flightMark(name: string): string {
+  const number = name.match(/(\d+)\s*$/);
+  return number ? `F${number[1]}` : name;
+}
+
 export function presentWeekMatches(
   matches: Match[],
   teams: Team[],
   slots: Slot[],
   weekId: string,
+  flights: Flight[] = [],
 ): PresentedMatch[] {
   const teamById = new Map(teams.map((team) => [team.id, team]));
   const slotById = new Map(slots.map((slot) => [slot.id, slot]));
@@ -54,10 +64,22 @@ export function presentWeekMatches(
       else if (match.winnerTeamId && match.winnerTeamId === match.teamAId) winner = "a";
       else if (match.winnerTeamId && match.winnerTeamId === match.teamBId) winner = "b";
 
+      const flightId = (() => {
+        const ids = [side(match.teamAId)?.flightId, side(match.teamBId)?.flightId].filter(
+          (id): id is string => Boolean(id),
+        );
+        const unique = [...new Set(ids)];
+        return unique.length === 1 ? unique[0] : null;
+      })();
+      const flight = flightId ? flights.find((item) => item.id === flightId) : undefined;
+
       return {
         id: match.id,
+        slotId: match.slotId,
         time: slot?.time ?? null,
         bay: slot?.bay ?? null,
+        flightTag: flight && !match.isOpen ? flightMark(flight.name) : null,
+        flightName: flight && !match.isOpen ? flight.name : null,
         sideA: side(match.teamAId),
         sideB: side(match.teamBId),
         isParMatch: match.isParMatch,

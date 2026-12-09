@@ -1,6 +1,7 @@
 /** Unit tests for the standings and skins math. Fixtures are made up on purpose. */
 import assert from "node:assert/strict";
-import { selectFeaturedWeek } from "../src/lib/data/calendar";
+import { selectFeaturedWeek, weekPhase } from "../src/lib/data/calendar";
+import { formatWeekSpan } from "../src/lib/data/format";
 import { computeSkinTally } from "../src/lib/data/compute-skins";
 import { computeStandings } from "../src/lib/data/compute-standings";
 import { marginOf } from "../src/lib/data/margin";
@@ -148,6 +149,18 @@ assert.equal(scoreMark(6, 4), "double");
 assert.equal(scoreMark(3, null), "plain");
 assert.equal(publicText("Rainey"), "RC");
 assert.equal(publicText("Ask Rainey at the shop"), "Ask RC at the shop");
+
+assert.equal(formatWeekSpan("2027-01-13", "2027-01-14"), "Wed, Jan 13");
+assert.equal(formatWeekSpan("2026-11-04", null), "Wed, Nov 4");
+
+const playoff = week(8, "2027-01-13");
+playoff.kind = "playoff";
+playoff.weekNumber = null;
+playoff.endDate = "2027-01-14";
+assert.equal(formatWeekSpan(playoff.date, playoff.endDate), "Wed, Jan 13");
+assert.equal(weekPhase(playoff, "2027-01-14"), "past", "Thursday is not a league day");
+assert.equal(weekPhase(playoff, "2027-01-13"), "today");
+assert.equal(selectFeaturedWeek([playoff], "2027-01-14").date, "2027-01-13");
 
 assert.equal(selectFeaturedWeek(weeks, "2026-01-07").weekNumber, 1);
 assert.equal(selectFeaturedWeek(weeks, "2026-01-08").weekNumber, 2);
