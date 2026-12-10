@@ -28,8 +28,8 @@ export function seasonEndDate(weeks: Pick<Week, "date" | "endDate">[]): string |
 }
 
 /**
- * Week 1 holes against St Andrews stay pending through the last day of the
- * season. After that date they count as won. With no season end in the data,
+ * Any week's holes against St Andrews (the PAR course) stay pending through
+ * the last day of the season. After that date they count as won. With no season end in the data,
  * they stay pending.
  */
 export function isSeasonPendingSkin(
@@ -38,7 +38,7 @@ export function isSeasonPendingSkin(
   today: string,
   seasonEnd: string | null,
 ): boolean {
-  if (!week || week.weekNumber !== 1) return false;
+  if (!week) return false;
   if (!isStAndrewsCourse(skin.course)) return false;
   if (!dated(seasonEnd)) return true;
   return today <= seasonEnd;
